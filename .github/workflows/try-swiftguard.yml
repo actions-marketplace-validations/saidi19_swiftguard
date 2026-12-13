@@ -1,4 +1,5 @@
 name: Try SwiftGuard
+run-name: Check ${{ inputs.package }} at ${{ inputs.version }}
 
 on:
   workflow_dispatch:
@@ -13,6 +14,10 @@ on:
         required: true
         default: '4.6.1'
         type: string
+      require_same_tag:
+        description: Require same-repository binaries to use this exact tag (tags only)
+        default: false
+        type: boolean
       manifest:
         description: Manifest path relative to the repository root
         required: true
@@ -32,9 +37,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Compare manifest checksums with published digests
-        uses: saidi19/swiftguard@33443b2d6b0acdefba4597e298d5c8f31eedcab7 # v0.3.0 implementation
+        uses: saidi19/swiftguard@7da94f9b7f48cd2afb634aedca339b9599a47d4f # v0.4.0 implementation
         with:
           repository: ${{ inputs.package }}
           refs: ${{ inputs.version }}
+          require_same_tag: ${{ inputs.require_same_tag }}
           manifest: ${{ inputs.manifest }}
           targets: ${{ inputs.target }}

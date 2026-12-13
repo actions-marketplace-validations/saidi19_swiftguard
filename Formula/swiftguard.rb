@@ -1,8 +1,8 @@
 class Swiftguard < Formula
   desc "Check SwiftPM checksums and inspect local XCFramework ZIPs"
   homepage "https://github.com/saidi19/swiftguard"
-  url "https://github.com/saidi19/swiftguard/releases/download/v0.3.0/saidi19-swiftguard-0.3.0.tgz"
-  sha256 "09e3f309c88a30e95de01624a56efb0410a89bb356fb02d8fefa35153c565b2e"
+  url "https://github.com/saidi19/swiftguard/releases/download/v0.4.0/saidi19-swiftguard-0.4.0.tgz"
+  sha256 "640cca00d5ae0aa9f1067058186220f2f4146ed723cb539a6c4e2d1020c22d35"
   license "MIT"
 
   depends_on "node"

@@ -4,7 +4,7 @@ Start with a single tag whose `Package.swift` declares a remote binary on GitHub
 
 ## Check one version
 
-In a repository where you can run Actions, copy [this workflow](../.github/workflows/try-swiftguard.yml) to `.github/workflows/try-swiftguard.yml` on the default branch. It pins the Action to the v0.3.0 implementation and requests only read access to contents. The workflow runs only on manual dispatch.
+In a repository where you can run Actions, copy [this workflow](../.github/workflows/try-swiftguard.yml) to `.github/workflows/try-swiftguard.yml` on the default branch. It pins the Action to the v0.4.0 implementation and requests only read access to contents. The workflow runs only on manual dispatch.
 
 1. Open **Actions → Try SwiftGuard → Run workflow** in your repository. Leave the workflow branch on its default.
 2. Enter the package repository, version and relative path. The example below uses a separate repository for release assets.
@@ -14,12 +14,21 @@ In a repository where you can run Actions, copy [this workflow](../.github/workf
 | --- | --- |
 | Package | `airbnb/lottie-spm` |
 | Version | `4.6.1` |
+| Require same tag | Off for the default exercise |
 | Manifest | `Package.swift` |
 | Target (optional) | `Lottie` |
 
 Leave the target blank for all remote binaries. Specifying a name checks only that target. A typo or renamed target yields `UNKNOWN`.
 
 This example references a ZIP on [airbnb/lottie-ios](https://github.com/airbnb/lottie-ios/releases/tag/4.6.1). On 13 December 2026 it returned one match. Use only public examples for public logs. Do not paste credentials into these inputs.
+
+## Check whether a tag still points to an older binary
+
+Try `OneSignal/OneSignal-iOS-SDK` at `5.9.0` with the tag checkbox enabled, or [open the same example in your browser](https://saidi19.github.io/swiftguard/#repo=OneSignal%2FOneSignal-iOS-SDK&ref=5.9.0&sameTag=1). The release tag for each same-repository binary must exactly match the package tag, including any leading `v`. The browser and CLI share this rule.
+
+For a package with a mix of dependencies, try `livekit/client-sdk-swift-xcframework` at `2.20.1`. LiveKit has a matching release tag. LiveKitWebRTC and RustLiveKitFFI each have their own repository. They get checksum checks and an explicit note that the tag comparison was skipped.
+
+A release can intentionally reuse an older ZIP. If the project does this, leave the checkbox off, or choose just the target that should follow the package version. Branches, commits and local files use the default mode.
 
 ## Repeat with an earlier version
 
@@ -29,6 +38,7 @@ Change the version input to another supported tag and run it again. If you prefe
 swiftguard --repo YOUR_ORG/YOUR_SWIFT_PACKAGE --ref OLDER_TAG --ref NEWER_TAG
 ```
 
+- **Different release tag** — compare the manifest URL against the intended release before changing a checksum.
 - **Different digest** — preserve the original archive and review the upload history before changing any checksum. A package can point at the wrong file even if the ZIP itself is valid.
 - **Unknown** — inspect the URL, the digest on GitHub and the declaration in Swift. A source-only package has no remote binary to check.
 - **Error** — verify the tag, path, API access and rate limit. An HTTP error does not establish a checksum difference.
