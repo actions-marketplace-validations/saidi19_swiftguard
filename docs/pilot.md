@@ -2,6 +2,21 @@
 
 Start with a single tag whose `Package.swift` declares a remote binary on GitHub Releases. Use the repository and tag that contain the **manifest**, even when the ZIPs live elsewhere.
 
+## Generate a workflow from a browser check
+
+1. Open the [LiveKit example](https://saidi19.github.io/swiftguard/#repo=livekit%2Fclient-sdk-swift-xcframework&ref=2.20.1&sameTag=1), or enter your own public repository. Review **Options** and select **Check package**.
+2. Expand **Run in GitHub Actions** below the results. The workflow keeps the repository, manifest path, target filter and tag policy. Check the preview for the settings you intended.
+3. Choose a trigger below, download the file and commit it as `.github/workflows/swiftguard.yml` on your default branch. If you already have a workflow at that path, use another filename. The checker never writes to your repository.
+
+| Trigger | Where to install it | What it checks |
+| --- | --- | --- |
+| Manually | Any repository where you can run Actions | Open **Actions → SwiftGuard → Run workflow**. The checked version is the initial value. Choose a different version on the next run. With the tag policy off, an empty input checks the package’s default branch. |
+| When a release is published | The package repository you entered | The newly published GitHub release tag replaces the example version. The job skips other repositories. Attach the archives before publishing, including for prereleases. |
+
+The file pins the Action to a specific commit and requests read access to contents. A release created by another workflow using the default `GITHUB_TOKEN` [may not start a separate workflow](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow). In that case, add the [Action step](../README.md#check-releases-on-github-actions) directly after the upload in your existing job.
+
+See our test runs for [LiveKit](https://github.com/saidi19/swiftguard/actions/runs/49104389865), [OneSignal](https://github.com/saidi19/swiftguard/actions/runs/49104386870) and [Simperium](https://github.com/saidi19/swiftguard/actions/runs/49104393549). These ran in the SwiftGuard repository.
+
 ## Check one version
 
 In a repository where you can run Actions, copy [this workflow](../.github/workflows/try-swiftguard.yml) to `.github/workflows/try-swiftguard.yml` on the default branch. It pins the Action to the v0.4.0 implementation and requests only read access to contents. The workflow runs only on manual dispatch.

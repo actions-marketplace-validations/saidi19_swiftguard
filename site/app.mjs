@@ -1,6 +1,7 @@
 import { check } from './src/check.mjs';
 import { github } from './src/github.mjs';
 import { packageInput, sourceLink, sharedInput, shareText } from './input.mjs';
+import { workflowFor } from './workflow.mjs';
 
 const id = name => document.getElementById(name);
 const examples = {
@@ -69,9 +70,36 @@ function options(open) {
   id('toggle').setAttribute('aria-expanded', String(open));
 }
 
+function updateWorkflow() {
+  if (!sharing) return;
+  const { input } = sharing;
+  const mode = id('trigger').value;
+  id('copy-status').textContent = '';
+  id('copy-fallback').hidden = true;
+  id('yaml').textContent = '';
+  id('workflow-preview').hidden = true;
+  sharing = { ...sharing, workflow: null };
+  try {
+    const content = workflowFor(input, mode);
+    const location = element('code', '.github/workflows/swiftguard.yml');
+    id('install').replaceChildren('Save as ', location, mode === 'release'
+      ? ' in ' + input.repo + ' on the default branch. Attach files before publishing. Each release checks its own tag. Other repositories skip this job.'
+      : ' on your default branch. Open Actions → SwiftGuard → Run workflow. You can change the version on each run.');
+    id('yaml').textContent = content;
+    sharing.workflow = content;
+    id('workflow-preview').hidden = false;
+  } catch (err) {
+    id('install').textContent = err.message;
+  }
+}
+id('trigger').addEventListener('change', updateWorkflow);
+
 function render(input, report) {
   current = report;
-  sharing = shareText(input, report.counts, new Date().toISOString());
+  sharing = { input, ...shareText(input, report.counts, new Date().toISOString()) };
+  id('trigger').value = 'manual';
+  id('automation').open = false;
+  updateWorkflow();
   const tagMismatch = report.results.some(row => row.tagCheck === 'MISMATCH');
   id('result-heading').textContent = report.counts.ERROR ? 'Check failed' :
     tagMismatch ? 'Release tag mismatch' : report.counts.MISMATCH ? 'Checksum mismatch' :
@@ -130,6 +158,7 @@ for (const button of document.querySelectorAll('[data-copy]')) {
     if (!sharing) return;
     const snapshot = sharing;
     const text = snapshot[button.dataset.copy];
+    if (!text) return;
     id('copy-fallback').hidden = true;
     try {
       await navigator.clipboard.writeText(text);
@@ -194,12 +223,17 @@ for (const button of document.querySelectorAll('[data-example]')) {
     id('checker').requestSubmit();
   });
 }
-id('download').addEventListener('click', () => {
-  if (!current) return;
-  const file = new Blob([JSON.stringify(current, null, 2)], { type: 'application/json' });
+function download(name, text, type) {
+  const file = new Blob([text], { type });
   const link = element('a');
   link.href = URL.createObjectURL(file);
-  link.download = 'swiftguard-report.json';
+  link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+}
+id('download').addEventListener('click', () => {
+  if (current) download('swiftguard-report.json', JSON.stringify(current, null, 2), 'application/json');
+});
+id('save-workflow').addEventListener('click', () => {
+  if (sharing?.workflow) download('swiftguard.yml', sharing.workflow, 'application/yaml');
 });

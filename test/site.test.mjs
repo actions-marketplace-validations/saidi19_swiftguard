@@ -7,10 +7,53 @@ execFileSync(process.execPath, ['scripts/build-site.mjs']);
 const { packageInput, sourceLink, sharedInput, shareText } = await import('../_site/input.mjs');
 const { check } = await import('../_site/src/check.mjs');
 const { github } = await import('../_site/src/github.mjs');
+const { workflowFor } = await import('../_site/workflow.mjs');
+
+test('manual workflow uses an editable checked version, the exact selectors and a pinned Action', () => {
+  const input = packageInput({ repository: 'a/b', version: '1.20', path: 'SDK/Package.swift',
+    target: "Kit's library: macOS", requireSameTag: true });
+  const yaml = workflowFor(input);
+  assert.match(yaml, /on:\n  workflow_dispatch:\n/);
+  assert.match(yaml, /required: true\n        default: '1.20'/);
+  assert.match(yaml, /uses: saidi19\/swiftguard@[a-f0-9]{40} # v0\.4\.1/);
+  assert.match(yaml, /permissions:\n  contents: read\n/);
+  assert.ok(yaml.includes('refs: ${{ inputs.version }}'));
+  assert.ok(yaml.includes("repository: 'a/b'"));
+  assert.ok(yaml.includes("manifest: 'SDK/Package.swift'"));
+  assert.ok(yaml.includes("targets: 'Kit''s library: macOS'"));
+  assert.ok(yaml.includes("require_same_tag: true"));
+  assert.doesNotMatch(yaml, /run:|write|checkout|secrets|release:/);
+});
+
+test('default branch and no target are preserved without a fake version', () => {
+  const yaml = workflowFor(packageInput({ repository: 'a/b' }));
+  assert.match(yaml, /required: false/);
+  assert.doesNotMatch(yaml, /default:|manifest:|targets:|require_same_tag:/);
+});
+
+test('publishing checks only the host repo and reads the new release tag', () => {
+  const input = packageInput({ repository: 'a/b', version: 'v1', requireSameTag: true });
+  const yaml = workflowFor(input, 'release');
+  assert.ok(yaml.includes('release:\n    types: [published]'));
+  assert.ok(yaml.includes("if: github.repository == 'a/b'"));
+  assert.ok(yaml.includes('refs: ${{ github.event.release.tag_name }}'));
+  assert.ok(yaml.includes('require_same_tag: true'));
+  assert.doesNotMatch(yaml, /workflow_dispatch|v1|inputs\.|run:|write/);
+  assert.throws(() => workflowFor(input, 'push'), /trigger/);
+});
+
+test('shared settings cannot insert expressions, hidden lines or invisible direction changes into YAML', () => {
+  for (const [key, value] of [['target', '${{ github.actor }}'], ['path', '${{x}}.swift'],
+    ['version', 'v${{x}}'], ['target', 'A\u0085B'], ['target', 'A\u2028B'], ['target', 'A\u202eB']]) {
+    const input = sharedInput('#repo=a%2Fb&' + (key === 'version' ? 'ref' : key) + '=' + encodeURIComponent(value));
+    assert.throws(() => workflowFor(input), /markers or control/);
+    if (key !== 'version') assert.throws(() => workflowFor(input, 'release'), /markers or control/);
+  }
+});
 
 test('the built site publishes only the checker and three shared modules', () => {
   assert.deepEqual(readdirSync('_site').sort(),
-    ['app.mjs', 'check.svg', 'index.html', 'input.mjs', 'mark.svg', 'package.svg', 'src', 'styles.css']);
+    ['app.mjs', 'check.svg', 'index.html', 'input.mjs', 'mark.svg', 'package.svg', 'src', 'styles.css', 'workflow.mjs']);
   assert.deepEqual(readdirSync('_site/src').sort(), ['check.mjs', 'github.mjs', 'swift.mjs']);
   for (const name of readdirSync('_site/src')) {
     assert.deepEqual(readFileSync('_site/src/' + name), readFileSync('src/' + name));

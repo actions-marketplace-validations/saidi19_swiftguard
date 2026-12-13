@@ -64,6 +64,18 @@ h2{font-size:23px;letter-spacing:-.7px}
 #copy-status:not(:empty){margin-top:14px;font-size:14px;color:#12643a}
 #copy-fallback{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;margin-top:6px;font:13px var(--mono)}
 .sharing~.fine{margin-top:10px}
+#automation{margin-top:20px}
+#automation summary{font-size:16px;letter-spacing:-.3px}
+#automation summary span{margin-left:auto;font-size:12px;color:var(--mute);font-weight:500;letter-spacing:0;white-space:nowrap}
+.workflow-options{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:2px 0 12px}
+#trigger{font:inherit;color:inherit;border-radius:8px;border:1px solid #cccec9;background:var(--paper);padding:8px;max-width:100%}
+#automation code{display:inline;padding:0}
+#automation pre{white-space:pre;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:15px;margin:0;line-height:1.5;tab-size:2}
+#automation pre:focus-visible,#trigger:focus-visible{outline:3px solid #ffb194;outline-offset:2px}
+#automation .sharing{margin-top:12px;border:0;padding:0}
+#save-workflow{background:var(--ink);border-color:var(--ink);color:white}
+#save-workflow:hover{background:#434743}
+#automation .fine{margin-bottom:0}
 #download{font-size:14px;font-weight:570;color:#b3390c}
 #source{font:13px/1.6 var(--mono);color:var(--mute);margin-top:8px;overflow-wrap:anywhere}
 #counts{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}

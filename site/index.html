@@ -54,9 +54,28 @@
         <button type="button" data-copy="link" data-done="Check link copied.">Copy check link</button>
         <button type="button" data-copy="badge" data-done="Badge Markdown copied."><img src="./check.svg" width="134" height="22" alt=""> Copy README badge</button>
       </div>
+      <p class="fine">The link and badge reopen these settings for a fresh check. Save JSON for the full results from this run.</p>
+      <details id="automation">
+        <summary>Run in GitHub Actions <span>Read-only</span></summary>
+        <div class="workflow-options">
+          <label for="trigger">Run this check</label>
+          <select id="trigger">
+            <option value="manual">Manually</option>
+            <option value="release">When a release is published</option>
+          </select>
+        </div>
+        <p id="install" role="status"></p>
+        <div id="workflow-preview">
+          <pre tabindex="0" aria-label="GitHub Actions workflow"><code id="yaml"></code></pre>
+          <div class="sharing">
+            <button id="save-workflow" type="button">Download swiftguard.yml ↓</button>
+            <button type="button" data-copy="workflow" data-done="Workflow copied.">Copy YAML</button>
+          </div>
+          <p class="fine">Review the file before committing. It uses the job’s read-only GitHub token. No checkout or extra secrets needed.</p>
+        </div>
+      </details>
       <p id="copy-status" role="status"></p>
       <textarea id="copy-fallback" rows="4" aria-label="Text to copy" readonly hidden></textarea>
-      <p class="fine">The link and badge reopen these settings for a fresh check. Save JSON for the full results from this run.</p>
       <p class="fine">A match confirms that the two digests agree. Keep SwiftPM’s download verification and your normal build tests.</p>
     </section>
     <section id="guide">
