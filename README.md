@@ -17,6 +17,18 @@ SwiftGuard runs on Linux, macOS and Windows with Node.js 22 or later. It has zer
 
 ## Try it
 
+**Run one check without a global install.** This command downloads the published CLI into npm's cache and checks a public package.
+
+```sh
+npm exec --yes --ignore-scripts --package=https://github.com/saidi19/swiftguard/releases/download/v0.1.0/saidi19-swiftguard-0.1.0.tgz -- swiftguard --repo airbnb/lottie-spm --ref 4.6.1
+```
+
+**To try one tag in your own GitHub repository**, copy the [manual workflow](.github/workflows/try-swiftguard.yml) to `.github/workflows/try-swiftguard.yml` on the default branch. Open **Actions → Try SwiftGuard → Run workflow**. Keep the Lottie example or supply a public package repository, its tag and the manifest path. Open the job summary to inspect the result.
+
+The workflow runs only when you start it. It needs read-only access and no checkout, installation or custom secrets. Use public inputs on public runners, since paths, versions and results appear in the logs. [See how to interpret a result and try a second release](docs/pilot.md).
+
+### Install or build from source
+
 Run a check from a source checkout.
 
 ```sh

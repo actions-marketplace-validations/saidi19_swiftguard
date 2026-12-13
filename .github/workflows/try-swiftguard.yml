@@ -1,0 +1,35 @@
+name: Try SwiftGuard
+
+on:
+  workflow_dispatch:
+    inputs:
+      package:
+        description: Public GitHub repository containing the manifest (owner/repo)
+        required: true
+        default: airbnb/lottie-spm
+        type: string
+      version:
+        description: Package tag, branch or commit
+        required: true
+        default: '4.6.1'
+        type: string
+      manifest:
+        description: Manifest path relative to the repository root
+        required: true
+        default: Package.swift
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Compare manifest checksums with published digests
+        uses: saidi19/swiftguard@5034db74cd4f4b84b564480a873c75f4da2f7ad1 # v0.1.0
+        with:
+          repository: ${{ inputs.package }}
+          refs: ${{ inputs.version }}
+          manifest: ${{ inputs.manifest }}

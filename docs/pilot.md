@@ -1,0 +1,37 @@
+# Trial a Swift package check
+
+Start with a single tag whose `Package.swift` declares a remote binary on GitHub Releases. Use the repository and tag that contain the **manifest**, even when the ZIPs live elsewhere.
+
+## Check one version
+
+In a repository where you can run Actions, copy [this workflow](../.github/workflows/try-swiftguard.yml) to `.github/workflows/try-swiftguard.yml` on the default branch. It pins the Action to the v0.1.0 commit and requests only read access to contents. It cannot block a release or a pull request because it runs only on manual dispatch.
+
+1. Open **Actions → Try SwiftGuard → Run workflow** in your repository. Leave the workflow branch on its default.
+2. Enter the package repository, version and relative path. The example below uses a separate repository for release assets.
+3. Open **Summary** on the run. Check how many targets appeared and follow a source link to verify the manifest line.
+
+| Workflow input | Example |
+| --- | --- |
+| Package | `airbnb/lottie-spm` |
+| Version | `4.6.1` |
+| Manifest | `Package.swift` |
+
+This example references a ZIP on [airbnb/lottie-ios](https://github.com/airbnb/lottie-ios/releases/tag/4.6.1). On 13 December 2026 it returned one match. Use only public examples for public logs. Do not paste credentials into these inputs.
+
+## Repeat with an earlier version
+
+Change the version input to another supported tag and run it again. If you prefer the [CLI](../README.md#try-it), compare two refs in one invocation.
+
+```sh
+swiftguard --repo YOUR_ORG/YOUR_SWIFT_PACKAGE --ref OLDER_TAG --ref NEWER_TAG
+```
+
+- **Different digest** — preserve the original archive and review the upload history before changing any checksum. A package can point at the wrong file even if the ZIP itself is valid.
+- **Unknown** — inspect the URL, the digest on GitHub and the declaration in Swift. A source-only package has no remote binary to check.
+- **Error** — verify the tag, path, API access and rate limit. An HTTP error does not establish a checksum difference.
+
+If the results are useful, copy the [scheduled example](../README.md#check-releases-on-github-actions) and list the tags your users still depend on. Keep your existing clean build and SwiftPM checks.
+
+## Share a result
+
+If a declaration was missed, [send a minimal example](https://github.com/saidi19/swiftguard/issues/new?template=bug.yml) with the expected and actual target count. You can replace private names and URLs with invented values. A useful first contribution is a regression test that reproduces one unsupported declaration in [the parser tests](../test/swift.test.mjs). See [the contribution guide](../CONTRIBUTING.md) for the offline test command.
