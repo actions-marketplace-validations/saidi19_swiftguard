@@ -1,4 +1,3 @@
-import { readFile, stat } from 'node:fs/promises';
 import { maxManifest, releasePath } from './github.mjs';
 import { parseManifest } from './swift.mjs';
 
@@ -42,6 +41,7 @@ async function checkTarget(target, api) {
 }
 
 async function localManifest(file) {
+  const { readFile, stat } = await import('node:fs/promises');
   const info = await stat(file);
   if (!info.isFile() || info.size > maxManifest) throw new Error('Expected a manifest file of at most 1 MiB');
   return readFile(file, 'utf8');

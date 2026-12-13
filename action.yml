@@ -1,4 +1,4 @@
-name: SwiftGuard
+name: SwiftGuard – SwiftPM Checksum Checker
 description: Compare SwiftPM binary targets with the SHA-256 digests published by GitHub Releases.
 branding:
   icon: package

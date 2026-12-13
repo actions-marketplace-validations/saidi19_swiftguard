@@ -1,6 +1,6 @@
 {
   "name": "@saidi19/swiftguard",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Check SwiftPM binary targets against published GitHub release digests.",
   "license": "MIT",
   "repository": "github:saidi19/swiftguard",
@@ -8,6 +8,6 @@
   "engines": { "node": ">=22" },
   "bin": { "swiftguard": "bin/swiftguard.mjs" },
   "files": ["bin", "src", "CHANGELOG.md"],
-  "scripts": { "test": "node --test" },
+  "scripts": { "test": "node --test", "build:site": "node scripts/build-site.mjs" },
   "keywords": ["swiftpm", "xcframework", "ios", "checksum", "github-actions"]
 }
