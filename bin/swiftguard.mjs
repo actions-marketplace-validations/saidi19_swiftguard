@@ -1,0 +1,49 @@
+#!/usr/bin/env node
+import { parseArgs } from 'node:util';
+import { check } from '../src/check.mjs';
+import { github } from '../src/github.mjs';
+import { terminal } from '../src/report.mjs';
+import pkg from '../package.json' with { type: 'json' };
+
+const help = [
+  'SwiftGuard ' + pkg.version + '  •  Check SwiftPM binaries against GitHub Releases',
+  '',
+  '  swiftguard [Package.swift] [--json]',
+  '  swiftguard --repo OWNER/REPO [--ref TAG]... [path/Package.swift] [--json]',
+  '',
+  '  -r, --repo    Read a manifest from GitHub instead of disk.',
+  '  -t, --ref     Branch, tag or commit. Repeat to compare releases.',
+  '  -j, --json    Print a machine-readable report.',
+  '  -v, --version Print the version.',
+  '  -h, --help    Show this help.',
+  '',
+  'Set GITHUB_TOKEN for authenticated requests. No Swift code is executed.',
+  'Exit codes: 0 match, 1 mismatch, 2 unknown, 3 request, file or usage error.',
+].join('\n');
+
+try {
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      repo: { type: 'string', short: 'r' },
+      ref: { type: 'string', short: 't', multiple: true },
+      json: { type: 'boolean', short: 'j' },
+      version: { type: 'boolean', short: 'v' },
+      help: { type: 'boolean', short: 'h' },
+    },
+  });
+  if (values.help) console.log(help);
+  else if (values.version) console.log(pkg.version);
+  else {
+    if (positionals.length > 1 || values.repo === '' || values.ref?.includes('')) {
+      throw new Error('Expected one manifest path and non-empty option values');
+    }
+    const report = await check({ repo: values.repo, refs: values.ref, file: positionals[0] },
+      github({ token: process.env.GITHUB_TOKEN }));
+    console.log(values.json ? JSON.stringify(report, null, 2) : terminal(report));
+    process.exitCode = report.exitCode;
+  }
+} catch (error) {
+  console.error('SwiftGuard: ' + error.message + '\nTry swiftguard --help.');
+  process.exitCode = 3;
+}

@@ -1,0 +1,30 @@
+name: Report a check result
+description: Report a missed target, unexpected result or CLI error.
+body:
+  - type: markdown
+    attributes:
+      value: Use public or invented examples. Remove tokens, private URLs and identifying paths.
+  - type: input
+    id: version
+    attributes:
+      label: SwiftGuard version and platform
+      placeholder: v0.1.0 on GitHub Actions
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: Swift declaration or public manifest link
+      description: Include any constants used in the URL or checksum.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command or Action step
+  - type: textarea
+    id: output
+    attributes:
+      label: What did you expect and what happened?
+    validations:
+      required: true

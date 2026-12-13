@@ -1,0 +1,25 @@
+import { appendFileSync } from 'node:fs';
+import { check } from './src/check.mjs';
+import { github } from './src/github.mjs';
+import { summary, terminal } from './src/report.mjs';
+
+const env = process.env;
+try {
+  const report = await check({
+    repo: env.INPUT_REPOSITORY?.trim(),
+    file: env.INPUT_MANIFEST?.trim() || 'Package.swift',
+    refs: (env.INPUT_REFS || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean),
+  }, github({ token: env.INPUT_TOKEN }));
+  console.log(terminal(report));
+  if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, summary(report));
+  if (env.GITHUB_OUTPUT) {
+    for (const [key, value] of Object.entries(report.counts)) {
+      appendFileSync(env.GITHUB_OUTPUT, key.toLowerCase() + '=' + value + '\n');
+    }
+    appendFileSync(env.GITHUB_OUTPUT, 'code=' + report.exitCode + '\n');
+  }
+  process.exitCode = report.exitCode;
+} catch (error) {
+  console.error('SwiftGuard: ' + error.message);
+  process.exitCode = 3;
+}

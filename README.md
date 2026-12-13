@@ -1,0 +1,97 @@
+# SwiftGuard
+
+[![CI](https://github.com/saidi19/swiftguard/actions/workflows/ci.yml/badge.svg)](https://github.com/saidi19/swiftguard/actions/workflows/ci.yml) · [Download the CLI](https://github.com/saidi19/swiftguard/releases/latest) · [MIT](LICENSE)
+
+Catch broken Swift package downloads before the next clean build. SwiftGuard compares the **SHA-256 in `Package.swift`** with the digest GitHub reports for the **exact release asset**.
+
+A published ZIP can change while its Swift package tag stays the same. A build using a cached copy might still work. Run SwiftGuard on a schedule to check the versions you support, even when the manifest and binaries live in different repositories.
+
+```text
+MATCH     Lottie  airbnb/lottie-spm@4.6.1/Package.swift:9
+          sha256 03d3f3b085da…
+
+SwiftGuard  1 matched · 0 mismatched · 0 unknown · 0 errors
+```
+
+SwiftGuard runs on Linux, macOS and Windows with Node.js 22 or later. It has zero runtime dependencies and never executes the manifest or downloads a binary.
+
+## Try it
+
+Run a check from a source checkout.
+
+```sh
+git clone --depth 1 --branch v0.1.0 https://github.com/saidi19/swiftguard.git
+cd swiftguard
+node bin/swiftguard.mjs --repo airbnb/lottie-spm --ref 4.6.1
+```
+
+Or install the CLI from the [release archive](https://github.com/saidi19/swiftguard/releases/tag/v0.1.0).
+
+```sh
+npm install -g https://github.com/saidi19/swiftguard/releases/download/v0.1.0/saidi19-swiftguard-0.1.0.tgz
+
+swiftguard ./Package.swift
+swiftguard --repo airbnb/lottie-spm --ref 4.6.1 --json
+swiftguard --repo your-org/your-sdk --ref 1.8.0 --ref 1.9.0 SDK/Package.swift
+```
+
+With no arguments, SwiftGuard reads `./Package.swift`. With `--repo`, the path is relative to that repository and the default ref is its default branch. Repeat `--ref` to check tags, commits or branches. Set `GITHUB_TOKEN` for higher API limits or private repositories. Use a token with read access to the relevant repositories.
+
+## Check releases on GitHub Actions
+
+Save this as `.github/workflows/swiftguard.yml`. Replace the sample repository and tag with your own. The remote check runs without a checkout. Add one line under `refs` per version to keep watching older releases.
+
+```yaml
+name: Check Swift binaries
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '19 6 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: saidi19/swiftguard@v0.1.0
+        with:
+          repository: airbnb/lottie-spm
+          refs: |
+            4.6.1
+```
+
+For a manifest already checked out in your job, use a single step.
+
+```yaml
+- uses: saidi19/swiftguard@v0.1.0
+  with:
+    manifest: ./Package.swift
+```
+
+The Action writes a job summary, including source links for remote manifests. It accepts `repository`, `refs`, `manifest` and `token`. The token defaults to the job's GitHub token. Outputs `match`, `mismatch`, `unknown` and `error` are counts. The `code` output matches the CLI exit code.
+
+## Read a result
+
+| Exit | Result | Next step |
+| ---: | --- | --- |
+| 0 | `MATCH` | Every checked declaration has a matching published digest. |
+| 1 | `MISMATCH` | Compare the original build archive with the release and inspect the publishing workflow. |
+| 2 | `UNKNOWN` | Check unsupported expressions, missing assets or digests, or a manifest with no remote binaries. |
+| 3 | `ERROR` | Check the path, repository access, ref, network, API limits or arguments. |
+
+Any nonzero result fails the Action. For mixed results, errors take precedence, then mismatches, then unknowns. `--json` includes `counts`, `exitCode` and each result's source, line, target, available digests and reason. Invalid CLI usage prints to stderr.
+
+**When a checksum differs**, investigate the archive before updating the manifest. Rebuild from a known source and publish a new version if needed. [Immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases) can prevent later replacement of published assets.
+
+## Scope and limits
+
+- Reads explicit `.binaryTarget(...)` and `Target.binaryTarget(...)` declarations. Supports ordinary quoted strings, simple top-level `let` constants, string concatenation and interpolation such as `"v\(version)"`. Skips local `path:` targets.
+- Scans declarations, including alternate branches. It cannot determine which targets a Swift build selects. Generated targets, shadowed names, arbitrary Swift expressions and unusual string syntax can be missed or remain unresolved.
+- Only public or accessible `https://github.com/OWNER/REPO/releases/download/TAG/FILE` URLs are supported. SwiftGuard compares the exact URL to `browser_download_url` and reads the [GitHub release digest](https://docs.github.com/en/rest/releases/assets). Missing digests, unsupported CDNs and unresolved URLs never count as matches.
+- One request per distinct release, plus one per remote manifest. Each run allows 20 refs, 50 distinct release lookups and a 1 MiB manifest. No token is sent to asset URLs.
+- A match means the two metadata values agree. Keep [SwiftPM's own download verification](https://developer.apple.com/documentation/xcode/distributing-binary-frameworks-as-swift-packages) and your normal build tests. SwiftGuard cannot establish provenance, archive contents, platform compatibility or availability of the actual download.
+
+[See the release checks](docs/validation.md) · [Contribute](CONTRIBUTING.md) · [Report a bug](https://github.com/saidi19/swiftguard/issues/new/choose)

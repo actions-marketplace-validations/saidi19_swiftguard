@@ -1,0 +1,15 @@
+[
+  ["0.20.36","RACommonsBinary","RACommons-ios-v0.20.36.zip","0c79feb81861c16272e2718facddedb5ca593a1442624da0daaba147f50b19d3","0c79feb81861c16272e2718facddedb5ca593a1442624da0daaba147f50b19d3"],
+  ["0.20.36","RABackendLlamaCPPBinary","RABackendLLAMACPP-ios-v0.20.36.zip","57daca2207f819bd432cf27c0b3d1f7b4466fc68d1d7133ec1b87fd5ac503b8b","57daca2207f819bd432cf27c0b3d1f7b4466fc68d1d7133ec1b87fd5ac503b8b"],
+  ["0.20.36","RABackendONNXBinary","RABackendONNX-ios-v0.20.36.zip","27294086efecacfe343b9f092e1bf0106397390376b93f16a0d051c1fedc9853","27294086efecacfe343b9f092e1bf0106397390376b93f16a0d051c1fedc9853"],
+  ["0.20.36","RABackendSherpaBinary","RABackendSherpa-ios-v0.20.36.zip","3d307fe6baefea2eaf8d839fd877832294f1c9a0f05e0560a627978cd00103e5","3d307fe6baefea2eaf8d839fd877832294f1c9a0f05e0560a627978cd00103e5"],
+  ["0.20.36","RABackendNeuRTBinary","RABackendNeuRT-ios-v0.20.36.zip","99baa8aefb5a18e1260c7bb02e358462c46ff268b2d6a40847ee823f487d61b2","99baa8aefb5a18e1260c7bb02e358462c46ff268b2d6a40847ee823f487d61b2"],
+  ["0.20.36","RABackendMLXBinary","RABackendMLX-ios-v0.20.36.zip","0203967dd617462e3581e2bb46df5a0dd67d330d240cd61962543a19334a0089","0203967dd617462e3581e2bb46df5a0dd67d330d240cd61962543a19334a0089"],
+  ["0.20.37","RACommonsBinary","RACommons-ios-v0.20.37.zip","e538f6909feb1c03c8188a3b4be4399818e9498b0c064dec803ebf14eeca40f0","f379a6c378380b5dcc343d1cc6a2c23d90e879a469f4f0b2db5989a6826fbd84"],
+  ["0.20.37","RABackendLlamaCPPBinary","RABackendLLAMACPP-ios-v0.20.37.zip","f2bd8fc13a2e2dd077d0185ae75e61fc3a76e81ec321b72f39170d9c60693026","cfc1e2ea5f0efdcf027cff1821d4292dbc25df337ffe353b9c2b93ce544b1177"],
+  ["0.20.37","RABackendONNXBinary","RABackendONNX-ios-v0.20.37.zip","7aa05c5ee68f39fef65a776a8b47ec173b029534934c167b1b76ee5a6a28f88f","cc21a1747c5481e37e5088fc1d766d83b75f98d55ce769b60be472d3a840ed30"],
+  ["0.20.37","RABackendSherpaBinary","RABackendSherpa-ios-v0.20.37.zip","a3a51aca86d3ef5cff15cb8f4cf0d561611be77e483de74f762fb41d724e0ea5","6d075ae36515ed667e0056493a7201a5b5c5531e8f1f1698d66976c5cffd0ffd"],
+  ["0.20.37","RABackendNeuRTBinary","RABackendNeuRT-ios-v0.20.37.zip","f2a850c9b29b0b5cb1d75fb0f737fd2ae76a2cbab2eda6e916a8f71417d97262","9b3ae711b3272e3ea80d42f4f0518d4bc8a5cb4c9bf62e04e7baea32542bd05a"],
+  ["0.20.37","RABackendMLXBinary","RABackendMLX-ios-v0.20.37.zip","22fdca00edc3f0fbd5970189ffd329d30719a63b071e4db0e00dd29bf9cf1124","fce58cf954aa97d71960e18ef4f1d8ac8276dfdcce800e584f95f5f65926aa0f"],
+  ["4.6.1","Lottie","Lottie.xcframework.zip","03d3f3b085da9479bcab7b0ad4b6d75a88425d27bf3c7582698fddce14c9181f","03d3f3b085da9479bcab7b0ad4b6d75a88425d27bf3c7582698fddce14c9181f"]
+]

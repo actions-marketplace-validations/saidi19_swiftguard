@@ -1,0 +1,32 @@
+# Release check examples
+
+On 13 December 2026, the CLI checked 15 manifest versions from 14 public repositories. It returned 40 matches, 6 mismatches and 2 unknowns. No API errors occurred. Every mismatch came from one known incident. These are compatibility checks on a selected sample. They provide no estimate of breakage rates or adoption.
+
+## Reproduce a change across releases
+
+```sh
+node bin/swiftguard.mjs --repo RunanywhereAI/runanywhere-swift --ref 0.20.36 --ref 0.20.37
+```
+
+At the time of the check, all six Swift binary targets matched in [0.20.36](https://github.com/RunanywhereAI/runanywhere-swift/blob/49b4c3cb9874f240688563279a8e1dc95f07accb/Package.swift#L404-L433). All six differed in [0.20.37](https://github.com/RunanywhereAI/runanywhere-swift/blob/42eafec59285a8800a44461e61c258a574987250/Package.swift#L404-L433). That command returned exit code 1. The [upstream discussion](https://github.com/RunanywhereAI/runanywhere-sdks/issues/1279#issuecomment-6646400941) describes the issue. Assets can change again.
+
+The [offline fixture](../test/fixtures/digests.json) preserves the observed tag, target name, file name, manifest hash and GitHub hash for those 12 checks plus [Lottie 4.6.1](https://github.com/airbnb/lottie-spm/blob/0aff16288f8dc1e3dab35cbf5cf45979673fd3df/Package.swift#L6-L10). Tests construct short Swift examples from those facts. They do not depend on the status of a third-party service.
+
+## Additional SDKs
+
+Each row is one CLI run using `--repo` and `--ref`. The last two packages point at non-GitHub hosts, which are intentionally outside the scope of this version.
+
+| Repository | Ref | Match | Mismatch | Unknown |
+| --- | --- | ---: | ---: | ---: |
+| [maplibre/maplibre-gl-native-distribution](https://github.com/maplibre/maplibre-gl-native-distribution/blob/7.1.0/Package.swift) | 7.1.0 | 1 | 0 | 0 |
+| [TimOliver/WebP-Cocoa](https://github.com/TimOliver/WebP-Cocoa/blob/v1.6.1/Package.swift) | v1.6.1 | 4 | 0 | 0 |
+| [getsentry/sentry-cocoa](https://github.com/getsentry/sentry-cocoa/blob/9.37.0/Package.swift) | 9.37.0 | 7 | 0 | 0 |
+| [AppsFlyerSDK/AppsFlyerFramework](https://github.com/AppsFlyerSDK/AppsFlyerFramework/blob/7.1.0/Package.swift) | 7.1.0 | 1 | 0 | 0 |
+| [OneSignal/OneSignal-iOS-SDK](https://github.com/OneSignal/OneSignal-iOS-SDK/blob/5.9.0/Package.swift) | 5.9.0 | 10 | 0 | 0 |
+| [braze-inc/braze-swift-sdk](https://github.com/braze-inc/braze-swift-sdk/blob/20.0.0/Package.swift) | 20.0.0 | 4 | 0 | 0 |
+| [intercom/intercom-ios-sp](https://github.com/intercom/intercom-ios-sp/blob/19.14.0/Package.swift) | 19.14.0 | 1 | 0 | 0 |
+| [instabug/Instabug-SP](https://github.com/instabug/Instabug-SP/blob/16.0.3/Package.swift) | 16.0.3 | 1 | 0 | 0 |
+| [twilio/twilio-voice-ios](https://github.com/twilio/twilio-voice-ios/blob/7.1.0/Package.swift) | 7.1.0 | 2 | 0 | 0 |
+| [twilio/twilio-video-ios](https://github.com/twilio/twilio-video-ios/blob/6.0.0/Package.swift) | 6.0.0 | 2 | 0 | 0 |
+| [googlemaps/ios-maps-sdk](https://github.com/googlemaps/ios-maps-sdk/blob/11.4.0/Package.swift) | 11.4.0 | 0 | 0 | 1 |
+| [AppLovin/AppLovin-MAX-Swift-Package](https://github.com/AppLovin/AppLovin-MAX-Swift-Package/blob/13.7.1/Package.swift) | 13.7.1 | 0 | 0 | 1 |

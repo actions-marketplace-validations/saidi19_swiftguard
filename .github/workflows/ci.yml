@@ -1,0 +1,59 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - run: node --test
+      - name: Check the installed CLI
+        run: |
+          npm pack --ignore-scripts
+          npm install --offline --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/cli" ./*.tgz
+          "$RUNNER_TEMP/cli/node_modules/.bin/swiftguard" --help
+  action:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Exercise the unsupported host case
+        id: unsupported
+        continue-on-error: true
+        uses: ./
+        with:
+          manifest: test/fixtures/Unsupported.swift
+      - name: Assert the action refused a false match
+        env:
+          OUTCOME: ${{ steps.unsupported.outcome }}
+          CODE: ${{ steps.unsupported.outputs.code }}
+          UNKNOWN: ${{ steps.unsupported.outputs.unknown }}
+        run: |
+          test "$OUTCOME" = failure
+          test "$CODE" = 2
+          test "$UNKNOWN" = 1
+      - name: Check a published release
+        if: github.event_name != 'pull_request'
+        uses: ./
+        with:
+          repository: airbnb/lottie-spm
+          refs: '4.6.1'

@@ -1,0 +1,77 @@
+const repoPattern = /^[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+$/;
+const isSegment = s => s && s !== '.' && s !== '..' && !/[\x00-\x20\\\x7f]/.test(s);
+export const maxManifest = 1024 * 1024;
+
+export function validRepo(repo) {
+  return repoPattern.test(repo) && repo.split('/').every(isSegment);
+}
+
+// Only GitHub API paths are requested. Release assets themselves are never fetched.
+export function releasePath(url) {
+  if (!url || /[\s\\?#]/.test(url)) return null;
+  const parts = /^https:\/\/github\.com\/([^/]+\/[^/]+)\/releases\/download\/([^/]+)\/([^/]+)$/.exec(url);
+  if (!parts || !validRepo(parts[1])) return null;
+  try {
+    const tag = decodeURIComponent(parts[2]);
+    const filename = decodeURIComponent(parts[3]);
+    if (!tag.split('/').every(isSegment) || /[\x00-\x1f/\\\x7f]/.test(filename) ||
+        ['.', '..'].includes(filename)) return null;
+    return '/repos/' + parts[1] + '/releases/tags/' + encodeURIComponent(tag);
+  } catch {
+    return null;
+  }
+}
+
+export function github({ token, request = fetch } = {}) {
+  const cache = new Map();
+  async function get(path) {
+    const headers = {
+      'User-Agent': 'SwiftGuard',
+      'Accept': 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2026-03-10',
+    };
+    if (token) headers.Authorization = 'Bearer ' + token;
+    let response;
+    try {
+      response = await request('https://api.github.com' + path, {
+        headers, redirect: 'error', signal: AbortSignal.timeout(20000),
+      });
+    } catch (error) {
+      const detail = error.name === 'TimeoutError' ? 'timeout' : error.cause?.code ?? 'request failed';
+      throw new Error('GitHub API unavailable (' + detail + ')');
+    }
+    if (!response.ok) {
+      const status = response.status;
+      const limited = status === 429 || (status === 403 && response.headers.get('x-ratelimit-remaining') === '0');
+      const reason = limited ? 'rate limited, retry later or provide a token'
+        : status === 404 ? 'ref or release missing or inaccessible'
+        : status === 403 || status === 401 ? 'check token and contents read permission'
+        : 'request failed';
+      throw new Error('GitHub API ' + status + ' — ' + reason);
+    }
+    try { return await response.json(); }
+    catch { throw new Error('Invalid GitHub API response'); }
+  }
+  return {
+    async manifest(repo, ref, file) {
+      if (!validRepo(repo)) throw new Error('Expected repository in owner/name form');
+      const segments = file.split('/');
+      if (!segments.every(isSegment)) throw new Error('Expected a relative manifest path with no dot segments');
+      const path = segments.map(encodeURIComponent).join('/');
+      const data = await get('/repos/' + repo + '/contents/' + path + (ref ? '?ref=' + encodeURIComponent(ref) : ''));
+      if (data?.type !== 'file' || data.encoding !== 'base64' || typeof data.content !== 'string' ||
+          data.size > maxManifest) throw new Error('Expected a manifest file of at most 1 MiB');
+      return Buffer.from(data.content, 'base64').toString('utf8');
+    },
+    async asset(path, url) {
+      if (!cache.has(path)) {
+        if (cache.size >= 50) throw new Error('Limit of 50 distinct release lookups reached');
+        cache.set(path, get(path).then(data => {
+          if (!Array.isArray(data?.assets)) throw new Error('GitHub response has no asset list');
+          return new Map(data.assets.map(asset => [asset.browser_download_url, asset]));
+        }));
+      }
+      return (await cache.get(path)).get(url);
+    },
+  };
+}

@@ -1,0 +1,30 @@
+name: SwiftGuard
+description: Compare SwiftPM binary targets with the SHA-256 digests published by GitHub Releases.
+branding:
+  icon: package
+  color: orange
+inputs:
+  manifest:
+    description: Local manifest path, or a repository-relative path when repository is set
+    default: Package.swift
+  repository:
+    description: GitHub owner/repo to read instead of the local checkout
+  refs:
+    description: One tag, branch or commit per line. Requires repository.
+  token:
+    description: GitHub token with contents read access
+    default: ${{ github.token }}
+outputs:
+  match:
+    description: Count of matching checksums
+  mismatch:
+    description: Count of different checksums
+  unknown:
+    description: Count of inconclusive results
+  error:
+    description: Count of failed lookups or file errors
+  code:
+    description: SwiftGuard exit code
+runs:
+  using: node24
+  main: action.mjs
