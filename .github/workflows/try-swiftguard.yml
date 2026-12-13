@@ -18,6 +18,10 @@ on:
         required: true
         default: Package.swift
         type: string
+      target:
+        description: Optional exact target name (leave blank to check every remote target)
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -28,8 +32,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Compare manifest checksums with published digests
-        uses: saidi19/swiftguard@5034db74cd4f4b84b564480a873c75f4da2f7ad1 # v0.1.0
+        uses: saidi19/swiftguard@2057d9a4ab6b90f49891f3a4ad679cf89c629c73 # v0.2.0 implementation
         with:
           repository: ${{ inputs.package }}
           refs: ${{ inputs.version }}
           manifest: ${{ inputs.manifest }}
+          targets: ${{ inputs.target }}
