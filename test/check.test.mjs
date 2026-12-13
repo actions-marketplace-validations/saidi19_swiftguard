@@ -114,3 +114,21 @@ test('restricts lookup paths to GitHub releases and checks relative manifest pat
   await assert.rejects(github().manifest('x/..', 'a', 'foo'), /repository/);
   await assert.rejects(check({ refs: ['bad'] }, {}), /requires/);
 });
+
+test('a helper argument with the same name as a constant never produces an online match', async () => {
+  const manifest = [
+    'let pin = "' + 'a'.repeat(64) + '"',
+    'func kit(pin: String) -> Target {',
+    '  .binaryTarget(name: "Kit", url: "https://github.com/a/b/releases/download/v1/Kit.zip", checksum: pin)',
+    '}',
+    'let package = Package(name: "Kit", targets: [kit(pin: "' + '0'.repeat(64) + '")])',
+  ].join('\n');
+  let calls = 0;
+  const report = await check({ repo: 'a/b' }, {
+    manifest: async () => manifest,
+    release: async () => { calls++; throw new Error('unexpected network lookup'); },
+  });
+  assert.equal(calls, 0);
+  assert.equal(report.exitCode, 2);
+  assert.equal(report.results[0].status, 'UNKNOWN');
+});

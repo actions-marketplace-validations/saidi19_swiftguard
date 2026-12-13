@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.4.1](https://github.com/saidi19/swiftguard/releases/tag/v0.4.1) · 2026-12-13
+
+- Fix a false match when a helper parameter or closure binding has the same name as a top-level constant. A reference inside a brace-delimited block now stays unresolved. Literal strings in those blocks still work.
+- Generate a read-only GitHub Actions workflow from a browser check. Choose manual runs or check each release in its own repository.
+
 ## [0.4.0](https://github.com/saidi19/swiftguard/releases/tag/v0.4.0) · 2026-12-13
 
 - Catch a package tag that still points to a previous same-repository release even when its SHA-256 agrees. Enable `--require-same-tag` in the CLI, `require_same_tag: true` in the Action or the checkbox in the web checker.

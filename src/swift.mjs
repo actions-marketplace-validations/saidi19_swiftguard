@@ -138,19 +138,26 @@ function readArguments(tokens, open, constants) {
 export function parseManifest(source) {
   const tokens = tokenize(source.replace(/\r\n?/g, '\n'));
   const constants = new Map();
+  const noBindings = new Map();
   const targets = [];
   let conditionals = 0;
+  let blockDepth = 0;
   for (const [i, token] of tokens.entries()) {
+    if (token.value === '{') blockDepth++;
+    if (token.value === '}') blockDepth--;
     if (token.value === '#') {
       if (tokens[i + 1]?.value === 'if') conditionals++;
       if (tokens[i + 1]?.value === 'endif') conditionals--;
     }
-    if (['let', 'var'].includes(token.value)) {
+    if (!blockDepth && ['let', 'var'].includes(token.value)) {
       if (conditionals) constants.set(tokens[i + 1]?.value, null);
       else readConstant(tokens, i, constants);
     }
     if (token.value !== 'binaryTarget' || tokens[i - 1]?.value !== '.') continue;
-    const args = tokens[i + 1]?.value === '(' ? readArguments(tokens, i + 1, constants) : new Map();
+    // Parameters, closure captures and other local names can shadow a global
+    // constant. Only resolve literal strings inside brace-delimited scopes.
+    const bindings = blockDepth ? noBindings : constants;
+    const args = tokens[i + 1]?.value === '(' ? readArguments(tokens, i + 1, bindings) : new Map();
     if (args.has('path') && !args.has('url') && !args.has('checksum')) continue;
     targets.push({
       target: args.get('name')?.value ?? '(dynamic name)',

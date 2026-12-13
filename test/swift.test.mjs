@@ -65,3 +65,37 @@ test('rejects malformed source instead of validating a partial manifest', () => 
     assert.throws(() => parseManifest(input), /Unclosed|Unbalanced/);
   }
 });
+
+test('a helper parameter or closure binding cannot inherit the top-level checksum or URL', () => {
+  const [helper, closure, direct] = parseManifest([
+    'let pin = "global"',
+    'let tag = "v1"',
+    'func makeKit(pin: String) -> Target {',
+    '  .binaryTarget(name: "Demo", url: "https://example.org/Demo.zip", checksum: pin)',
+    '}',
+    'let kits = tags.map { tag in',
+    '  Target.binaryTarget(name: "Kit", url: "https://example.org/\\(tag)/a.zip", checksum: "literal")',
+    '}',
+    'let remote = Target.binaryTarget(name: "Direct", url: "https://example.org/\\(tag)/a.zip", checksum: pin)',
+  ].join('\n'));
+  assert.equal(helper.expected, null);
+  assert.equal(helper.url, 'https://example.org/Demo.zip');
+  assert.equal(closure.url, null);
+  assert.equal(closure.expected, 'literal');
+  assert.equal(direct.expected, 'global');
+  assert.equal(direct.url, 'https://example.org/v1/a.zip');
+});
+
+test('nested literal declarations still resolve and local names do not replace later constants', () => {
+  const [inner, outer] = parseManifest([
+    'let name = "Outer"',
+    'func factory() -> Target {',
+    '  let name = "Different"',
+    '  return Target.binaryTarget(name: "Inner", url: "a" + "b", checksum: "inner")',
+    '}',
+    'let t = Target.binaryTarget(name: name, url: "x", checksum: "outer")',
+  ].join('\n'));
+  assert.equal(inner.target, 'Inner');
+  assert.equal(inner.url, 'ab');
+  assert.equal(outer.target, 'Outer');
+});

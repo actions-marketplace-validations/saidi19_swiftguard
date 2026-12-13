@@ -1,5 +1,35 @@
 # Release check examples
 
+## Compare local archives with SwiftPM
+
+On 13 December 2026, SwiftGuard and Swift 6.4.2 computed the same SHA-256 for each of 11 downloaded ZIPs. Nine passed the structure check and matched the tagged manifest. Two empty bundles failed the structure check. These are selected cases, so the results do not estimate accuracy across Swift packages.
+
+| Package | Tag | Target | Declared slices checked |
+| --- | --- | --- | ---: |
+| OneSignal/OneSignal-iOS-SDK | 5.9.0 | OneSignalLocation | 3 |
+| Simperium/simperium-ios | v1.9.2 | Simperium | 3 |
+| webex/webex-ios-sdk | 3.17.1 | jansson_Shared | 2 |
+| checkout/checkout-ios-components | 3.2.0 | CheckoutKlarnaSDK | 2 |
+| choicely/choicely-sdk-ios | 2.4.0 | libswresample | 3 |
+| twilio/twilio-voice-ios | 7.1.0 | TwilioVoice-static | 2 |
+| sqliteai/sqlite-vector | 1.2.0 | vectorBinary | 3 |
+| Swrve/swrve-ios-sdk | 10.12.0 | SwrveSDKCommon | 4 |
+| airbnb/lottie-spm | 4.6.1 | Lottie | 8 |
+| DeveloperMindset-com/faiss-mobile | v1.14.1 | FAISS and FAISS_C | Missing Info.plist in both ZIPs |
+
+The first eight rows use the smallest same-repository ZIP referenced at the first tested tag of ten selected SDKs. A 25 MiB limit excluded LiveKit and C2PA from this download sample. Lottie and both FAISS files were already on disk. For each of the nine structurally valid files, changing one hex digit of its checksum in a separate test declaration produced `MISMATCH`. Even with their correct digests in test declarations, both empty bundles returned `ERROR`. No package from this sample was built or executed.
+
+To repeat one comparison, download the [tagged manifest](https://github.com/Simperium/simperium-ios/blob/v1.9.2/Package.swift) and the corresponding [Simperium.xcframework.zip](https://github.com/Simperium/simperium-ios/releases/tag/v1.9.2) into the same directory. Compare SwiftPM’s output with the JSON fields `actual` and `expected`.
+
+```sh
+swift package compute-checksum Simperium.xcframework.zip
+swiftguard Package.swift --target Simperium --archive Simperium.xcframework.zip --json
+```
+
+### A false match fixed in v0.4.1
+
+In a separate, locally authored manifest, a helper took a parameter named `pin`. A global `let pin` held the correct digest, but the caller passed 64 zeros. SwiftPM’s `dump-package` resolved the zeros. SwiftGuard v0.4.0 read the global and returned `MATCH`. The [archive regression](../test/archive.test.mjs) now requires `UNKNOWN` and exit code 2. A literal declaration still works inside a helper. A reference to a constant there stays unresolved even if it would be unambiguous to the compiler.
+
 ## Inspect local ZIPs with v0.3.0
 
 On 13 December 2026 the offline check compared [Lottie 4.6.1](https://github.com/airbnb/lottie-spm/blob/4.6.1/Package.swift) with the corresponding Lottie.xcframework.zip. Its SHA-256 matched and all eight declared library slices had a nonempty binary. Some used a versioned executable path. The check did not compile or load the binaries.

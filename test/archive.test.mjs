@@ -89,6 +89,21 @@ test('CLI produces a mismatch for a valid local ZIP with a wrong pin', t => {
   assert.equal(row.actual, sha);
 });
 
+test('a matching top-level pin cannot validate a ZIP when a helper passes another pin', async t => {
+  const { options, sha } = setup(t);
+  writeFileSync(options.file, [
+    'let pin = "' + sha + '"',
+    'func kit(pin: String) -> Target {',
+    '  .binaryTarget(name: "Kit", url: "https://example.org/Kit.zip", checksum: pin)',
+    '}',
+    'let package = Package(name: "Kit", targets: [kit(pin: "' + '0'.repeat(64) + '")])',
+  ].join('\n'));
+  const report = await runCheck(options);
+  assert.equal(report.exitCode, 2);
+  assert.equal(report.results[0].digestMatches, null);
+  assert.equal(report.results[0].status, 'UNKNOWN');
+});
+
 test('Action writes offline archive evidence to the step summary and outputs', t => {
   const { options, dir } = setup(t);
   const output = join(dir, 'out');
