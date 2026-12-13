@@ -1,5 +1,11 @@
 # Release check examples
 
+## Hosted download and consumer build in v0.5.0
+
+On 13 December 2026, the opt-in hosted check fetched the first eight ZIPs and the two FAISS ZIPs in the table below. Each byte count and SHA-256 agreed with the existing local copy and SwiftPM checksum. Eight matched their manifests and passed inspection. The two FAISS downloads differed from their manifest pins, so the hosted check stopped before parsing them. Local inspection had already identified the missing property lists.
+
+The [clean consumer](consumer.md) linked Simperium on macOS arm64 with Swift 6.4.2 and Xcode 27.2. The controlled missing-symbol example passed archive inspection and then failed to link, as expected. This test covers one macOS configuration. It does not measure adoption or exercise an iPhone, simulator or SDK runtime.
+
 ## Compare local archives with SwiftPM
 
 On 13 December 2026, SwiftGuard and Swift 6.4.2 computed the same SHA-256 for each of 11 downloaded ZIPs. Nine passed the structure check and matched the tagged manifest. Two empty bundles failed the structure check. These are selected cases, so the results do not estimate accuracy across Swift packages.

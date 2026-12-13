@@ -12,6 +12,15 @@ function run(args, env = {}) {
 }
 
 const cli = 'bin/swiftguard.mjs';
+
+test('hosted mode is explicit and cannot silently fall back to metadata or offline mode', () => {
+  assert.match(run([cli, '--help']).stdout, /--verify-hosted/);
+  assert.equal(run([cli, '--verify-hosted', '--archive', 'a.zip', '--target', 'Kit']).status, 3);
+  assert.equal(run(['action.mjs'], { INPUT_VERIFY_HOSTED: 'treu' }).status, 3);
+  const opts = { INPUT_VERIFY_HOSTED: 'true', INPUT_TARGETS: 'Kit', INPUT_MANIFEST: 'test/fixtures/Unsupported.swift' };
+  assert.equal(run(['action.mjs'], opts).status, 2);
+  assert.equal(run(['action.mjs'], { ...opts, INPUT_ARCHIVE: 'a.zip' }).status, 3);
+});
 test('prints CLI help and version without networking', () => {
   assert.match(run([cli, '--help']).stdout, /--repo/);
   assert.equal(run([cli, '-v']).stdout.trim(), JSON.parse(readFileSync('package.json')).version);

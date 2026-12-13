@@ -6,6 +6,9 @@ branding:
 inputs:
   archive:
     description: Optional local XCFramework ZIP to inspect offline with one target and a local manifest. Requires Python 3.9+.
+  verify_hosted:
+    description: Download the public GitHub release ZIP for one target in a local manifest and verify it. Requires Python 3.9+.
+    default: 'false'
   manifest:
     description: Local manifest path, or a repository-relative path when repository is set
     default: Package.swift

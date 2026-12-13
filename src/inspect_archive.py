@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 import plistlib
+import re
 import stat
 import sys
 import zipfile
@@ -13,6 +14,42 @@ MIB = 1024 * 1024
 
 class Unsupported(Exception):
     pass
+
+
+def kind(entry):
+    return stat.S_IFMT(entry.external_attr >> 16) if entry else None
+
+
+def link_text(z, entry):
+    if kind(entry) != stat.S_IFLNK or not 0 < entry.file_size <= 1024:
+        raise ValueError("Missing or invalid framework symlink")
+    return z.read(entry).decode("utf-8")
+
+
+def framework_binary(z, index, prefix, library, relative):
+    """Interpret only the conventional version links, entirely inside the ZIP."""
+    name = library[:-len(".framework")]
+    parts = relative.split("/")
+    if (not name or parts[0] != library or parts[-1] != name or
+            not (len(parts) == 2 or (len(parts) == 4 and parts[1] == "Versions"))):
+        raise ValueError("Invalid framework BinaryPath")
+    base = prefix + library + "/"
+    alias = index.get(base + name)
+    version = parts[2] if len(parts) == 4 else None
+    linked = kind(alias) == stat.S_IFLNK
+    if linked:
+        if link_text(z, alias) != "Versions/Current/" + name:
+            raise ValueError("Unexpected framework executable symlink")
+    if linked or version == "Current":
+        current = link_text(z, index.get(base + "Versions/Current"))
+        if version not in (None, "Current", current):
+            raise ValueError("Framework symlink disagrees with BinaryPath")
+        version = current
+    if version is None:
+        return base + name
+    if version == "Current" or not re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9_.-]*", version):
+        raise ValueError("Invalid framework version directory")
+    return base + "Versions/" + version + "/" + name
 
 
 def validate(z):
@@ -35,12 +72,16 @@ def validate(z):
 
     roots = {name.split("/")[0] for name in index
              if "/" in name and name.split("/")[0].endswith(".xcframework")}
+    if not roots and any(".xcframework/" in name for name in index):
+        raise ValueError("Nested XCFramework. Put the .xcframework at the ZIP root")
     if len(roots) != 1:
         raise ValueError("Expected exactly one top-level .xcframework bundle")
     root = roots.pop()
     info = index.get(root + "/Info.plist")
     if info is None or not info.file_size:
         raise ValueError("Missing or empty XCFramework Info.plist")
+    if kind(info) not in (0, stat.S_IFREG):
+        raise ValueError("XCFramework Info.plist is not a regular file")
     if info.file_size > MIB:
         raise Unsupported("XCFramework Info.plist exceeds 1 MiB")
     try:
@@ -66,8 +107,7 @@ def validate(z):
         if identifier in identifiers:
             raise ValueError("Duplicate library slice identifier")
         identifiers.add(identifier)
-        # Recent Xcode builds record the real executable under Versions/A.
-        # Look up that entry directly. Never traverse a symlink on disk.
+        prefix = f"{root}/{identifier}/"
         relative = item.get("BinaryPath", library)
         if not isinstance(relative, str):
             raise ValueError("Invalid BinaryPath")
@@ -75,21 +115,22 @@ def validate(z):
             executable = library[:-len(".framework")]
             if "BinaryPath" not in item:
                 relative = library + "/" + executable
-            parts = relative.split("/")
-            if (parts[0] != library or not executable or parts[-1] != executable
-                    or not (len(parts) == 2 or (len(parts) == 4 and parts[1] == "Versions"
-                                               and parts[2] not in ("", ".", "..")))):
-                raise ValueError("Invalid framework BinaryPath")
+            path = framework_binary(z, index, prefix, library, relative)
         elif library.endswith((".a", ".dylib")):
             if relative != library:
                 raise ValueError("Unexpected library BinaryPath")
+            path = prefix + relative
         else:
             raise Unsupported("Unsupported XCFramework library type")
-        path = f"{root}/{identifier}/{relative}"
+        parts = path.split("/")
+        for i in range(1, len(parts)):
+            parent = "/".join(parts[:i])
+            if parent in index or kind(index.get(parent + "/")) not in (None, 0, stat.S_IFDIR):
+                raise ValueError("A binary path component is not a directory")
         binary = index.get(path)
         if binary is None or not binary.file_size:
             raise ValueError("A declared library binary is missing or empty")
-        if stat.S_IFMT(binary.external_attr >> 16) not in (0, stat.S_IFREG):
+        if kind(binary) not in (0, stat.S_IFREG):
             raise Unsupported("A library binary is not a regular file")
     if z.testzip() is not None:
         raise ValueError("ZIP integrity check failed")

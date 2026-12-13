@@ -6,12 +6,13 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { runCheck } from '../src/run.mjs';
+import { summary, terminal } from '../src/report.mjs';
 
 const python = process.platform === 'win32' ? 'python' : 'python3';
 const generator = String.raw`
-import sys, plistlib, zipfile
+import sys, plistlib, zipfile, stat
 path, mode = sys.argv[1:]
-root = 'Kit.xcframework/'
+root = ('dist/' if mode == 'nested' else '') + 'Kit.xcframework/'
 with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:
     z.writestr(root, '')
     if mode == 'empty': sys.exit()
@@ -21,13 +22,34 @@ with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:
              BinaryPath='Kit.framework/Versions/A/Kit'),
     ]
     if mode == 'duplicate': slices.append(slices[0])
+    if mode.startswith('links'):
+        base = root + 'macos-arm64/Kit.framework/'
+        def link(path, target):
+            entry = zipfile.ZipInfo(base + path)
+            entry.create_system = 3
+            entry.external_attr = (stat.S_IFLNK | 0o777) << 16
+            z.writestr(entry, target)
+        if mode != 'links-binary-path':
+            slices[1].pop('BinaryPath')
+        if mode == 'links-current-path':
+            slices[1]['BinaryPath'] = 'Kit.framework/Versions/Current/Kit'
+        link('Kit', '../Kit' if mode == 'links-wrong' else 'Versions/Current/Kit')
+        if mode != 'links-dangling':
+            link('Versions/Current', {
+              'links-binary-path': 'B', 'links-escape': '../A', 'links-loop': 'Current',
+              'links-empty': '', 'links-long': 'A'*1025, 'links-unknown': 'B',
+            }.get(mode, 'A'))
+        if mode == 'links-parent': link('Versions/A', 'B')
+        if mode == 'links-leaf': link('Versions/A/Kit', '../../Kit')
+        link('Headers', 'Versions/Current/Headers')
+        link('Resources', 'Versions/Current/Resources')
     if mode == 'path': slices[1]['BinaryPath'] = '../other'
     if mode == 'no-slices': slices = []
     z.writestr(root + 'Info.plist', b'broken' if mode == 'bad-plist' else
                plistlib.dumps({'AvailableLibraries': slices}, fmt=plistlib.FMT_BINARY))
     z.writestr(root + 'ios-arm64/libKit.a', b'' if mode == 'zero' else b'fixture')
-    if mode != 'missing':
-        z.writestr(root + 'macos-arm64/Kit.framework/Versions/A/Kit', b'fixture')
+    if mode not in ('missing', 'links-leaf'):
+        z.writestr(root + 'macos-arm64/Kit.framework/Versions/A/Kit', b'' if mode == 'links-zero' else b'fixture')
     if mode == 'relative': z.writestr('../another-file', 'test')
 `;
 
@@ -53,7 +75,51 @@ test('valid static + versioned framework slices match the local SHA without any 
   assert.equal(report.results[0].digestMatches, true);
 });
 
+for (const mode of ['ok', 'empty', 'links', 'missing', 'nested']) {
+  test('hosted ZIP uses the same structural rules and reports the actual bytes · ' + mode, async t => {
+    const { options, declaration, sha } = setup(t, mode);
+    const url = 'https://github.com/test/SDK/releases/download/v1/Kit.zip';
+    writeFileSync(options.file, declaration.replace('https://example.org/a.zip', url));
+    const local = await runCheck(options);
+    const bytes = readFileSync(options.archive);
+    const calls = [];
+    const hosted = await runCheck({ file: options.file, targets: ['Kit'], verifyHosted: true }, null,
+      async input => { calls.push(input); return new Response(bytes); });
+    assert.deepEqual(calls, [url]);
+    assert.equal(hosted.exitCode, local.exitCode);
+    const row = hosted.results[0];
+    assert.equal(row.structure, local.results[0].structure);
+    assert.equal(row.actual, sha);
+    assert.equal(row.hosted, true);
+    assert.equal(row.downloadedBytes, bytes.length);
+    assert.equal(row.archive, undefined);
+    assert.match(terminal(hosted), /Hosted ZIP/);
+    assert.match(summary(hosted), /Public hosted ZIP verification/);
+    assert.doesNotMatch(summary(hosted), /No network|No binary downloads/);
+  });
+}
+
+for (const mode of ['links', 'links-current-path']) {
+  test('versioned framework via the conventional two ZIP symlinks · ' + mode, async t => {
+    const { options } = setup(t, mode);
+    const report = await runCheck(options);
+    assert.equal(report.exitCode, 0);
+    assert.equal(report.results[0].slices, 2);
+  });
+}
+
+test('a framework symlink cannot stand in for its own final executable', async t => {
+  const { options } = setup(t, 'links-leaf');
+  const report = await runCheck(options);
+  assert.equal(report.exitCode, 2);
+  assert.equal(report.results[0].structure, 'UNSUPPORTED');
+});
+
 for (const [mode, reason] of [
+  ['nested', /ZIP root/], ['links-binary-path', /disagrees/], ['links-escape', /version directory/],
+  ['links-wrong', /executable symlink/], ['links-dangling', /symlink/], ['links-loop', /version directory/],
+  ['links-zero', /missing or empty/], ['links-parent', /not a directory/], ['links-unknown', /missing or empty/],
+  ['links-empty', /symlink/], ['links-long', /symlink/],
   ['empty', /Info.plist/], ['missing', /binary/], ['zero', /binary/],
   ['bad-plist', /Unreadable/], ['duplicate', /Duplicate/], ['path', /BinaryPath/],
   ['no-slices', /no library/], ['relative', /entry path/],

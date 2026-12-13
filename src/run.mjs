@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { check, localManifest, reportFor } from './check.mjs';
 import { parseManifest } from './swift.mjs';
+import { inspectHosted, publicZip } from './hosted.mjs';
 
 function inspectArchive(path) {
   const helper = fileURLToPath(new URL('./inspect_archive.py', import.meta.url));
@@ -18,17 +19,19 @@ function inspectArchive(path) {
   }
 }
 
-// A caller must explicitly name one local ZIP and one remote binary declaration.
-// Never infer a filesystem path from manifest content or contact the network.
-export async function runCheck(options, api) {
-  if (options.archive === undefined) return check(options, api);
-  if (options.requireSameTag) throw new Error('Same-tag checks cannot be used with a local archive');
+// Both archive modes require a local manifest. Only the explicit hosted mode downloads bytes.
+export async function runCheck(options, api, request) {
+  const hosted = options.verifyHosted === true;
+  if (options.archive === undefined && !hosted) return check(options, api);
+  if (hosted && options.archive !== undefined) throw new Error('Choose either --archive or --verify-hosted');
+  if (options.requireSameTag) throw new Error('Same-tag checks cannot be used with archive inspection');
   const { archive, file = 'Package.swift', targets = [], repo, refs = [] } = options;
-  if (!archive || repo || refs.length || targets.length !== 1 || !targets[0].trim() ||
+  if ((!hosted && !archive) || repo || refs.length || targets.length !== 1 || !targets[0].trim() ||
       targets[0] === '(dynamic name)') {
-    throw new Error('Use --archive with one --target and a local manifest, without --repo or --ref');
+    throw new Error('Use ' + (hosted ? '--verify-hosted' : '--archive') +
+      ' with one --target and a local manifest, without --repo or --ref');
   }
-  const row = { file, repo: null, ref: null, target: targets[0], archive };
+  const row = { file, repo: null, ref: null, target: targets[0], ...(hosted ? { hosted: true } : { archive }) };
   try {
     const source = await localManifest(file);
     let declarations;
@@ -40,8 +43,15 @@ export async function runCheck(options, api) {
     if (declarations.length !== 1) {
       return reportFor([{ ...row, status: 'UNKNOWN', reason: 'Expected exactly one matching remote binary declaration' }], targets);
     }
-    Object.assign(row, declarations[0], inspectArchive(archive));
+    Object.assign(row, declarations[0]);
     const pinned = /^[a-f0-9]{64}$/i.test(row.expected);
+    if (hosted && (!pinned || !publicZip(row.url))) {
+      const reason = !pinned ? 'Cannot resolve a 64-digit SHA-256 checksum' : 'Expected a public GitHub release ZIP URL';
+      // Unsupported URLs may contain credentials. Do not put them in logs or reports.
+      delete row.url;
+      return reportFor([{ ...row, status: 'UNKNOWN', reason }], targets);
+    }
+    Object.assign(row, hosted ? await inspectHosted(row.url, row.expected, inspectArchive, request) : inspectArchive(archive));
     row.digestMatches = pinned && row.actual ? row.expected.toLowerCase() === row.actual : null;
     if (row.structure === 'INVALID' || row.structure === 'ERROR') row.status = 'ERROR';
     else if (row.digestMatches === false) row.status = 'MISMATCH';

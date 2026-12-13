@@ -6,6 +6,7 @@ A cached ZIP can hide a broken Swift package until someone tries a clean build. 
 
 - **After publishing**, check one or more tags, even when the ZIPs live in another repository. The online check reads metadata without downloading binaries or executing Swift.
 - **Before publishing**, [inspect a local XCFramework ZIP](#inspect-a-local-xcframework-zip-before-release) for a wrong checksum, missing files or empty binaries.
+- **Before relying on a release**, [verify the hosted ZIP](#verify-the-hosted-zip) and [build a clean consumer](docs/consumer.md). A valid archive can still fail to link.
 
 ## Check releases on GitHub Actions
 
@@ -14,7 +15,7 @@ A cached ZIP can hide a broken Swift package until someone tries a clean build. 
 Add this step to a job with `contents: read` permission. It checks a public Swift package without a checkout. Replace the repository and tag with your own.
 
 ```yaml
-- uses: saidi19/swiftguard@v0.4.1
+- uses: saidi19/swiftguard@v0.5.0
   with:
     repository: airbnb/lottie-spm
     refs: '4.6.1'
@@ -34,7 +35,7 @@ To try a full workflow, copy the [manual example](.github/workflows/try-swiftgua
 For a package already checked out in your job, use `manifest` to point to the local file.
 
 ```yaml
-- uses: saidi19/swiftguard@v0.4.1
+- uses: saidi19/swiftguard@v0.5.0
   with:
     manifest: ./Package.swift
 ```
@@ -44,7 +45,7 @@ For a package already checked out in your job, use `manifest` to point to the lo
 A new package tag can accidentally point to the previous version’s ZIP **and** its correct checksum. If your release process uses the same tag for the package and its binaries, turn on this extra check.
 
 ```yaml
-- uses: saidi19/swiftguard@v0.4.1
+- uses: saidi19/swiftguard@v0.5.0
   with:
     repository: OneSignal/OneSignal-iOS-SDK
     refs: |
@@ -74,6 +75,7 @@ swiftguard --repo OneSignal/OneSignal-iOS-SDK --ref 5.9.0 --require-same-tag
 | `manifest` | Path to the manifest, relative to the repository root for remote checks. Defaults to `Package.swift`. |
 | `targets` | One exact binary target name per line. Omit to check all remote binary declarations. |
 | `archive` | Local XCFramework ZIP. Use a local manifest and exactly one target, with no `repository` or `refs`. |
+| `verify_hosted` | Set to `true` to download one public GitHub release ZIP from a local manifest. Requires one target and Python 3.9+. Off by default. |
 | `token` | Defaults to the GitHub token for the job. It needs read access to the repositories you check. |
 
 The Action sets `match`, `mismatch`, `unknown` and `error` to the corresponding counts. The `code` output matches the [CLI exit code](#read-a-result).
@@ -89,7 +91,7 @@ Use **Copy summary** for a timestamped result with a link. **Copy check link** a
 **Run one check without a global install.** This command downloads the published CLI into npm's cache and checks a public package.
 
 ```sh
-npm exec --yes --ignore-scripts --package=https://github.com/saidi19/swiftguard/releases/download/v0.4.1/saidi19-swiftguard-0.4.1.tgz -- swiftguard --repo airbnb/lottie-spm --ref 4.6.1
+npm exec --yes --ignore-scripts --package=https://github.com/saidi19/swiftguard/releases/download/v0.5.0/saidi19-swiftguard-0.5.0.tgz -- swiftguard --repo airbnb/lottie-spm --ref 4.6.1
 ```
 
 The CLI runs on Linux, macOS and Windows with Node.js 22 or later. The online check uses only Node.js built-ins. The optional local ZIP check also needs Python 3.9 or newer.
@@ -107,15 +109,15 @@ swiftguard --version
 Run a check from a source checkout.
 
 ```sh
-git clone --depth 1 --branch v0.4.1 https://github.com/saidi19/swiftguard.git
+git clone --depth 1 --branch v0.5.0 https://github.com/saidi19/swiftguard.git
 cd swiftguard
 node bin/swiftguard.mjs --repo airbnb/lottie-spm --ref 4.6.1
 ```
 
-Or install the CLI from the [release archive](https://github.com/saidi19/swiftguard/releases/tag/v0.4.1).
+Or install the CLI from the [release archive](https://github.com/saidi19/swiftguard/releases/tag/v0.5.0).
 
 ```sh
-npm install -g https://github.com/saidi19/swiftguard/releases/download/v0.4.1/saidi19-swiftguard-0.4.1.tgz
+npm install -g https://github.com/saidi19/swiftguard/releases/download/v0.5.0/saidi19-swiftguard-0.5.0.tgz
 
 swiftguard ./Package.swift
 swiftguard --repo airbnb/lottie-spm --ref 4.6.1 --json
@@ -146,7 +148,7 @@ swiftguard ./Package.swift --archive dist/Kit.xcframework.zip --target Kit --jso
 After the build and manifest update, use the same check in a workflow where those files already exist. The runner needs Python 3.9+ on PATH.
 
 ```yaml
-- uses: saidi19/swiftguard@v0.4.1
+- uses: saidi19/swiftguard@v0.5.0
   with:
     manifest: Package.swift
     targets: Kit
@@ -155,7 +157,29 @@ After the build and manifest update, use the same check in a workflow where thos
 
 SwiftGuard hashes the exact ZIP, checks entry integrity, reads the single top-level XCFramework's Info.plist and requires a nonempty binary for every declared slice. It supports static libraries, dylibs and frameworks including versioned BinaryPath entries. The ZIP stays compressed on disk. A structural pass cannot establish that the binary links, runs, supports every intended architecture or comes from a trusted publisher.
 
-JSON reports `structure`, `digestMatches` and the local SHA-256 separately. Invalid ZIPs return error code 3 even if the pin matches. A known wrong pin on an otherwise valid archive returns 1. Missing pins and unsupported layouts are inconclusive. Use one local archive per invocation, without repository or refs. Limits are 1 GiB compressed, 2 GiB expanded, 25,000 entries, a 1 MiB plist and 90 seconds per inspection. Only stored and deflated ZIP entries are supported. The tool never extracts files or follows executable symlinks.
+JSON reports `structure`, `digestMatches` and the local SHA-256 separately. Invalid ZIPs return error code 3 even if the pin matches. A known wrong pin on an otherwise valid archive returns 1. Missing pins and unsupported layouts are inconclusive. Use one local archive per invocation, without repository or refs. Limits are 1 GiB compressed, 2 GiB expanded, 25,000 entries, a 1 MiB plist and 90 seconds per inspection. Only stored and deflated ZIP entries are supported. SwiftGuard reads conventional macOS framework links inside the ZIP without extracting files or following links on disk.
+
+## Verify the hosted ZIP
+
+Run this on the exact local manifest you plan to tag once its public ZIP URL is accessible. SwiftGuard downloads the bytes directly from the GitHub release URL without using the GitHub REST API or sending a token. This is an opt-in CLI and Action feature. The browser still checks metadata.
+
+```sh
+swiftguard Package.swift --target Kit --verify-hosted --json
+```
+
+In an Actions job with the candidate manifest already checked out, use the following step.
+
+```yaml
+- uses: saidi19/swiftguard@v0.5.0
+  with:
+    manifest: Package.swift
+    targets: Kit
+    verify_hosted: true
+```
+
+The manifest must resolve to exactly one selected target, an HTTPS GitHub release URL ending in `.zip` and a 64-digit checksum. Use this check separately from `--archive`, `--repo`, `--ref` and `--require-same-tag`. Downloads allow up to 1 GiB and 120 seconds. A checksum mismatch returns exit 1 with `structure: NOT_CHECKED`. With matching bytes, the same local archive rules apply. SwiftGuard removes its temporary copy on completion.
+
+**A match does not establish that a client can link.** Follow the [consumer build guide](docs/consumer.md) to test the release on a platform you support.
 
 ## Schedule a weekly check
 
@@ -176,7 +200,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: saidi19/swiftguard@v0.4.1
+      - uses: saidi19/swiftguard@v0.5.0
         with:
           repository: airbnb/lottie-spm
           refs: |
@@ -194,7 +218,7 @@ jobs:
 
 Any nonzero result fails the Action. For mixed results, errors take precedence, then mismatches, then unknowns. `--json` includes `counts`, `exitCode` and each result's source, line, target, available digests and reason. Invalid CLI usage prints to stderr.
 
-**When a checksum differs**, SwiftGuard looks for the expected digest on other files in the same release. It reports matching filenames and available upload times so you can investigate before updating the manifest. Rebuild from a known source and publish a new version if needed. [Immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases) can prevent later replacement of published assets.
+**When a checksum differs in metadata mode**, SwiftGuard looks for the expected digest on other files in the same release. It reports matching filenames and available upload times so you can investigate before updating the manifest. Rebuild from a known source and publish a new version if needed. [Immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases) can prevent later replacement of published assets.
 
 Filtered JSON reports include `selectedTargets`. Mismatch rows include an `otherAssets` list of filenames and, when available, `releasePublishedAt` and `assetCreatedAt` in UTC. A later timestamp alone cannot establish replacement or identify the upload job. A matching filename in another row never changes the result for the requested URL.
 
@@ -202,8 +226,8 @@ Filtered JSON reports include `selectedTargets`. Mismatch rows include an `other
 
 - Reads explicit `.binaryTarget(...)` and `Target.binaryTarget(...)` declarations. Supports ordinary quoted strings, simple top-level `let` constants, string concatenation and interpolation such as `"v\(version)"`. Skips local `path:` targets.
 - Scans declarations, including alternate branches. It cannot determine which targets a Swift build selects. Inside braces, only literal strings and their concatenations resolve. A helper parameter can shadow a global constant, so a reference there can yield `UNKNOWN`. Generated targets, arbitrary Swift expressions and unusual string syntax can be missed or remain unresolved.
-- In online mode, only public or accessible `https://github.com/OWNER/REPO/releases/download/TAG/FILE` URLs are supported. SwiftGuard compares the exact URL to `browser_download_url` and reads the [GitHub release digest](https://docs.github.com/en/rest/releases/assets). Missing digests, unsupported CDNs and unresolved URLs never count as matches.
+- In metadata mode, only public or accessible `https://github.com/OWNER/REPO/releases/download/TAG/FILE` URLs are supported. SwiftGuard compares the exact URL to `browser_download_url` and reads the [GitHub release digest](https://docs.github.com/en/rest/releases/assets). Missing digests, unsupported CDNs and unresolved URLs never count as matches.
 - One request per distinct release, plus one per remote manifest. Each run allows 20 refs, 50 distinct release lookups and a 1 MiB manifest. No token is sent to asset URLs.
-- An online match means the two metadata values agree. Keep [SwiftPM's own download verification](https://developer.apple.com/documentation/xcode/distributing-binary-frameworks-as-swift-packages) and your normal build tests. Metadata cannot establish provenance, archive contents, platform compatibility or availability of the actual download.
+- A metadata match means the two metadata values agree. Keep [SwiftPM's own download verification](https://developer.apple.com/documentation/xcode/distributing-binary-frameworks-as-swift-packages) and your normal build tests. Metadata cannot establish provenance, archive contents, platform compatibility or availability of the actual download.
 
 [See the release checks](docs/validation.md) · [Contribute](CONTRIBUTING.md) · [Report a bug](https://github.com/saidi19/swiftguard/issues/new/choose)

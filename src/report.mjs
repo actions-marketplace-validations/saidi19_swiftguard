@@ -38,8 +38,10 @@ function evidence(row, format) {
   } else if (row.tagCheck === 'MATCH') {
     clues.push('Release tag matches ' + format(row.releaseTag));
   }
-  if (row.archive) {
-    clues.push('Local ZIP ' + format(row.archive));
+  if (row.archive || row.hosted) {
+    if (row.archive) clues.push('Local ZIP ' + format(row.archive));
+    if (row.hosted && row.url) clues.push('Hosted ZIP ' + format(row.url));
+    if (row.downloadedBytes !== undefined) clues.push(row.downloadedBytes + ' bytes downloaded');
     if (row.structure) clues.push('Structure ' + format(row.structure));
     if (row.bundle) clues.push(format(row.bundle) + ' · ' + row.slices + ' library slice(s)');
     if (row.digestMatches === false) clues.push('SHA-256 differs from the manifest');
@@ -63,9 +65,9 @@ export function terminal(report) {
     if (row.actual) {
       if (row.status === 'MATCH' || row.digestMatches) lines.push('          sha256 ' + row.actual.slice(0, 12) + '…');
       else lines.push('          Manifest  ' + (row.expected || 'unresolved'),
-        (row.archive ? '          ZIP       ' : '          GitHub    ') + row.actual);
+        (row.archive || row.hosted ? '          ZIP       ' : '          GitHub    ') + row.actual);
     }
-    if (row.status !== 'MATCH' && releasePath(row.url)) lines.push('          ' + clean(row.url));
+    if (!row.hosted && row.status !== 'MATCH' && releasePath(row.url)) lines.push('          ' + clean(row.url));
     for (const clue of evidence(row, clean)) lines.push('          ' + clue);
   }
   lines.push('', 'SwiftGuard  ' + totals(report));
@@ -79,12 +81,14 @@ export function summary(report) {
   for (const row of report.results.slice(0, 100)) {
     const detail = row.reason ? code(row.reason) :
       row.status === 'MATCH' || row.digestMatches ? code(row.actual.slice(0, 12)) :
-      'Manifest ' + code(row.expected) + (row.archive ? '<br>ZIP ' : '<br>GitHub ') + code(row.actual);
+      'Manifest ' + code(row.expected) + (row.archive || row.hosted ? '<br>ZIP ' : '<br>GitHub ') + code(row.actual);
     const details = [detail, ...evidence(row, code)].join('<br>');
     lines.push('| **' + row.status + '** | ' + code(row.target || '—') + ' | ' + sourceLink(row) + ' | ' + details + ' |');
   }
   if (report.results.length > 100) lines.push('', 'First 100 results shown. See the job log for all checks.');
-  lines.push('', report.results.some(row => row.archive)
+  lines.push('', report.results.some(row => row.hosted)
+    ? 'Public hosted ZIP verification. No Swift code or consumer build was run.'
+    : report.results.some(row => row.archive)
     ? 'Local XCFramework ZIP check. No network requests or extraction.'
     : 'Compared manifest checksums with GitHub release metadata. No binary downloads.', '');
   return lines.join('\n');

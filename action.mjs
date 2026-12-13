@@ -7,7 +7,10 @@ const env = process.env;
 try {
   const requireSameTag = env.INPUT_REQUIRE_SAME_TAG?.trim().toLowerCase() || 'false';
   if (!['true', 'false'].includes(requireSameTag)) throw new Error('require_same_tag must be true or false');
+  const verifyHosted = env.INPUT_VERIFY_HOSTED?.trim().toLowerCase() || 'false';
+  if (!['true', 'false'].includes(verifyHosted)) throw new Error('verify_hosted must be true or false');
   const report = await runCheck({
+    verifyHosted: verifyHosted === 'true',
     requireSameTag: requireSameTag === 'true',
     archive: env.INPUT_ARCHIVE?.trim() || undefined,
     repo: env.INPUT_REPOSITORY?.trim(),

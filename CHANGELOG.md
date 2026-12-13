@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.5.0](https://github.com/saidi19/swiftguard/releases/tag/v0.5.0) · 2026-12-13
+
+- Opt into a direct public release ZIP check with `--verify-hosted` or `verify_hosted: true`. It uses the exact manifest URL and verifies the downloaded SHA-256 before structural inspection. Default metadata checks and offline ZIP checks remain separate.
+- Recognize conventional versioned macOS framework executable links inside the ZIP, including archives without `BinaryPath`. Detect nested bundles, dangling links and missing binaries.
+- Add a separate [macOS consumer build](docs/consumer.md) and a reproducible example of a valid archive failing to link.
+
 ## [0.4.1](https://github.com/saidi19/swiftguard/releases/tag/v0.4.1) · 2026-12-13
 
 - Fix a false match when a helper parameter or closure binding has the same name as a top-level constant. A reference inside a brace-delimited block now stays unresolved. Literal strings in those blocks still work.

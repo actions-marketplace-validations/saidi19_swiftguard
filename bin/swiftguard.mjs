@@ -10,6 +10,7 @@ const help = [
   '',
   '  swiftguard [Package.swift] [--target NAME]... [--json]',
   '  swiftguard [Package.swift] --archive FILE.zip --target NAME [--json]',
+  '  swiftguard [Package.swift] --verify-hosted --target NAME [--json]',
   '  swiftguard --repo OWNER/REPO [--ref TAG]... [path/Package.swift] [--target NAME]... [--json]',
   '',
   '  -r, --repo    Read a manifest from GitHub instead of disk.',
@@ -17,11 +18,12 @@ const help = [
   '      --require-same-tag  Treat each --ref as a tag and require matching same-repository release tags.',
   '      --target  Check only this exact binary target name. Repeat for more.',
   '      --archive Inspect one local XCFramework ZIP offline (Python 3.9+).',
+  '      --verify-hosted Download one public GitHub release ZIP, verify its SHA-256, then inspect it (Python 3.9+).',
   '  -j, --json    Print a machine-readable report.',
   '  -v, --version Print the version.',
   '  -h, --help    Show this help.',
   '',
-  'Set GITHUB_TOKEN for authenticated requests. No Swift code is executed.',
+  'GITHUB_TOKEN is for metadata only. Hosted ZIP downloads are anonymous. No Swift code is executed.',
   'Exit codes: 0 match, 1 mismatch, 2 unknown, 3 request, file or usage error.',
 ].join('\n');
 
@@ -34,6 +36,7 @@ try {
       'require-same-tag': { type: 'boolean' },
       target: { type: 'string', multiple: true },
       archive: { type: 'string' },
+      'verify-hosted': { type: 'boolean' },
       json: { type: 'boolean', short: 'j' },
       version: { type: 'boolean', short: 'v' },
       help: { type: 'boolean', short: 'h' },
@@ -46,7 +49,8 @@ try {
       throw new Error('Expected one manifest path and non-empty option values');
     }
     const report = await runCheck({ repo: values.repo, refs: values.ref, file: positionals[0],
-      targets: values.target, archive: values.archive, requireSameTag: values['require-same-tag'] },
+      targets: values.target, archive: values.archive, verifyHosted: values['verify-hosted'],
+      requireSameTag: values['require-same-tag'] },
       github({ token: process.env.GITHUB_TOKEN }));
     console.log(values.json ? JSON.stringify(report, null, 2) : terminal(report));
     process.exitCode = report.exitCode;
