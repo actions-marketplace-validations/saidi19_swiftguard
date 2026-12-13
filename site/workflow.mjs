@@ -1,6 +1,6 @@
 import { validRepo } from './src/github.mjs';
 
-const action = 'saidi19/swiftguard@a762dc13e8b3f7a928483cdd6c3fb223472ad192 # v0.4.1';
+const action = 'saidi19/swiftguard@c6944335391b19669017484e7d5254c73a507b96 # v0.5.0';
 
 // GitHub evaluates expressions even in quoted YAML. Keep user input on a
 // single line and only generate the two expressions written here.

@@ -24,7 +24,7 @@ test('manual workflow uses an editable checked version, the exact selectors and 
   const yaml = workflowFor(input);
   assert.match(yaml, /on:\n  workflow_dispatch:\n/);
   assert.match(yaml, /required: true\n        default: '1.20'/);
-  assert.match(yaml, /uses: saidi19\/swiftguard@[a-f0-9]{40} # v0\.4\.1/);
+  assert.match(yaml, /uses: saidi19\/swiftguard@[a-f0-9]{40} # v0\.5\.0/);
   assert.match(yaml, /permissions:\n  contents: read\n/);
   assert.ok(yaml.includes('refs: ${{ inputs.version }}'));
   assert.ok(yaml.includes("repository: 'a/b'"));

@@ -37,7 +37,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Compare manifest checksums with published digests
-        uses: saidi19/swiftguard@a762dc13e8b3f7a928483cdd6c3fb223472ad192 # v0.4.1 implementation
+        uses: saidi19/swiftguard@c6944335391b19669017484e7d5254c73a507b96 # v0.5.0 implementation
         with:
           repository: ${{ inputs.package }}
           refs: ${{ inputs.version }}
