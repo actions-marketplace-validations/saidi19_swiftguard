@@ -30,6 +30,14 @@ function totals({ counts: c }) {
 
 function evidence(row, format) {
   const clues = [];
+  if (row.tagCheck === 'MISMATCH') {
+    clues.push('Tag mismatch · package ' + format(row.ref) + ' · release ' + format(row.releaseTag));
+    if (row.digestMatches) clues.push('SHA-256 matches');
+  } else if (row.tagCheck === 'EXTERNAL') {
+    clues.push('External release ' + format(row.releaseRepo + '@' + row.releaseTag) + ' · tag comparison skipped');
+  } else if (row.tagCheck === 'MATCH') {
+    clues.push('Release tag matches ' + format(row.releaseTag));
+  }
   if (row.archive) {
     clues.push('Local ZIP ' + format(row.archive));
     if (row.structure) clues.push('Structure ' + format(row.structure));
@@ -53,7 +61,7 @@ export function terminal(report) {
     lines.push(row.status.padEnd(9) + ' ' + clean(row.target || 'Manifest') + '  ' + clean(location(row)));
     if (row.reason) lines.push('          ' + clean(row.reason));
     if (row.actual) {
-      if (row.status === 'MATCH') lines.push('          sha256 ' + row.actual.slice(0, 12) + '…');
+      if (row.status === 'MATCH' || row.digestMatches) lines.push('          sha256 ' + row.actual.slice(0, 12) + '…');
       else lines.push('          Manifest  ' + (row.expected || 'unresolved'),
         (row.archive ? '          ZIP       ' : '          GitHub    ') + row.actual);
     }
@@ -70,7 +78,7 @@ export function summary(report) {
   lines.push('| Result | Target | Manifest | Details |', '| --- | --- | --- | --- |');
   for (const row of report.results.slice(0, 100)) {
     const detail = row.reason ? code(row.reason) :
-      row.status === 'MATCH' ? code(row.actual.slice(0, 12)) :
+      row.status === 'MATCH' || row.digestMatches ? code(row.actual.slice(0, 12)) :
       'Manifest ' + code(row.expected) + (row.archive ? '<br>ZIP ' : '<br>GitHub ') + code(row.actual);
     const details = [detail, ...evidence(row, code)].join('<br>');
     lines.push('| **' + row.status + '** | ' + code(row.target || '—') + ' | ' + sourceLink(row) + ' | ' + details + ' |');

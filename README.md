@@ -12,7 +12,7 @@ A cached ZIP can hide a broken Swift package until someone tries a clean build. 
 Add this step to a job with `contents: read` permission. It checks a public Swift package without a checkout. Replace the repository and tag with your own.
 
 ```yaml
-- uses: saidi19/swiftguard@v0.3.0
+- uses: saidi19/swiftguard@v0.4.0
   with:
     repository: airbnb/lottie-spm
     refs: '4.6.1'
@@ -32,10 +32,35 @@ To try a full workflow, copy the [manual example](.github/workflows/try-swiftgua
 For a package already checked out in your job, use `manifest` to point to the local file.
 
 ```yaml
-- uses: saidi19/swiftguard@v0.3.0
+- uses: saidi19/swiftguard@v0.4.0
   with:
     manifest: ./Package.swift
 ```
+
+### Require the release tag to match
+
+A new package tag can accidentally point to the previous version’s ZIP **and** its correct checksum. If your release process uses the same tag for the package and its binaries, turn on this extra check.
+
+```yaml
+- uses: saidi19/swiftguard@v0.4.0
+  with:
+    repository: OneSignal/OneSignal-iOS-SDK
+    refs: |
+      5.9.0
+      5.8.1
+    require_same_tag: true
+```
+
+```sh
+swiftguard --repo OneSignal/OneSignal-iOS-SDK --ref 5.9.0 --require-same-tag
+```
+
+[Try the tag check in your browser](https://saidi19.github.io/swiftguard/#repo=OneSignal%2FOneSignal-iOS-SDK&ref=5.9.0&sameTag=1). Open **Options** to change the setting. It is off by default.
+
+- Use bare tag names. The checker reads each manifest at `refs/tags/<name>`. It compares the tag to the decoded release tag exactly, including case and the `v` prefix. Keep this setting off for branches, commits, local files or intentionally shared releases.
+- A different tag in the same repository returns `MISMATCH` even if the digest agrees or is unavailable. A failed API request remains `ERROR`.
+- Dependencies from another repository still get checksum checks. They keep their own release tags. [LiveKit 2.20.1](https://saidi19.github.io/swiftguard/#repo=livekit%2Fclient-sdk-swift-xcframework&ref=2.20.1&sameTag=1) illustrates both cases.
+- In this mode a result with a supported URL includes `releaseRepo`, `releaseTag`, `tagCheck` (`MATCH`, `MISMATCH` or `EXTERNAL`) and `digestMatches` (true, false or null when unavailable). The check compares names. A tag can still point at an unintended commit.
 
 ### Inputs and outputs
 
@@ -43,6 +68,7 @@ For a package already checked out in your job, use `manifest` to point to the lo
 | --- | --- |
 | `repository` | GitHub `owner/repo` containing the manifest. Omit it for a local file. |
 | `refs` | One tag, branch or commit per line. Defaults to the remote repository’s default branch. |
+| `require_same_tag` | Set to `true` to require matching tags for same-repository binaries. Defaults to `false`. |
 | `manifest` | Path to the manifest, relative to the repository root for remote checks. Defaults to `Package.swift`. |
 | `targets` | One exact binary target name per line. Omit to check all remote binary declarations. |
 | `archive` | Local XCFramework ZIP. Use a local manifest and exactly one target, with no `repository` or `refs`. |
@@ -61,7 +87,7 @@ Use **Copy summary** for a timestamped result with a link. **Copy check link** a
 **Run one check without a global install.** This command downloads the published CLI into npm's cache and checks a public package.
 
 ```sh
-npm exec --yes --ignore-scripts --package=https://github.com/saidi19/swiftguard/releases/download/v0.3.0/saidi19-swiftguard-0.3.0.tgz -- swiftguard --repo airbnb/lottie-spm --ref 4.6.1
+npm exec --yes --ignore-scripts --package=https://github.com/saidi19/swiftguard/releases/download/v0.4.0/saidi19-swiftguard-0.4.0.tgz -- swiftguard --repo airbnb/lottie-spm --ref 4.6.1
 ```
 
 The CLI runs on Linux, macOS and Windows with Node.js 22 or later. The online check uses only Node.js built-ins. The optional local ZIP check also needs Python 3.9 or newer.
@@ -79,15 +105,15 @@ swiftguard --version
 Run a check from a source checkout.
 
 ```sh
-git clone --depth 1 --branch v0.3.0 https://github.com/saidi19/swiftguard.git
+git clone --depth 1 --branch v0.4.0 https://github.com/saidi19/swiftguard.git
 cd swiftguard
 node bin/swiftguard.mjs --repo airbnb/lottie-spm --ref 4.6.1
 ```
 
-Or install the CLI from the [release archive](https://github.com/saidi19/swiftguard/releases/tag/v0.3.0).
+Or install the CLI from the [release archive](https://github.com/saidi19/swiftguard/releases/tag/v0.4.0).
 
 ```sh
-npm install -g https://github.com/saidi19/swiftguard/releases/download/v0.3.0/saidi19-swiftguard-0.3.0.tgz
+npm install -g https://github.com/saidi19/swiftguard/releases/download/v0.4.0/saidi19-swiftguard-0.4.0.tgz
 
 swiftguard ./Package.swift
 swiftguard --repo airbnb/lottie-spm --ref 4.6.1 --json
@@ -118,7 +144,7 @@ swiftguard ./Package.swift --archive dist/Kit.xcframework.zip --target Kit --jso
 After the build and manifest update, use the same check in a workflow where those files already exist. The runner needs Python 3.9+ on PATH.
 
 ```yaml
-- uses: saidi19/swiftguard@v0.3.0
+- uses: saidi19/swiftguard@v0.4.0
   with:
     manifest: Package.swift
     targets: Kit
@@ -148,7 +174,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: saidi19/swiftguard@v0.3.0
+      - uses: saidi19/swiftguard@v0.4.0
         with:
           repository: airbnb/lottie-spm
           refs: |
@@ -159,8 +185,8 @@ jobs:
 
 | Exit | Result | Next step |
 | ---: | --- | --- |
-| 0 | `MATCH` | Every checked digest agrees and any requested archive checks passed. |
-| 1 | `MISMATCH` | Compare the original build archive with the release and inspect the publishing workflow. |
+| 0 | `MATCH` | Every checked digest agrees and any requested tag or archive checks passed. |
+| 1 | `MISMATCH` | Check the release tag and compare the original build archive with the published file. |
 | 2 | `UNKNOWN` | Check unsupported expressions, missing assets or digests, or a manifest with no remote binaries. |
 | 3 | `ERROR` | Check file structure, path, repository access, ref, network, API limits or arguments. |
 

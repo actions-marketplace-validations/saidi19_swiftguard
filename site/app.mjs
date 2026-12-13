@@ -32,6 +32,14 @@ function targetDetails(row) {
   const header = element('summary', row.target || 'Manifest');
   header.append(badge(row.status));
   item.append(header);
+  if (row.tagCheck === 'MISMATCH') {
+    item.append(element('p', 'Package tag ' + row.ref + ' points to release ' + row.releaseTag + '.' +
+      (row.digestMatches ? ' The SHA-256 values agree.' : '')));
+  } else if (row.tagCheck === 'EXTERNAL') {
+    item.append(element('p', 'External release ' + row.releaseRepo + '@' + row.releaseTag + '. Tag comparison skipped.'));
+  } else if (row.tagCheck === 'MATCH') {
+    item.append(element('p', 'Release tag matches ' + row.releaseTag));
+  }
   if (row.reason) {
     const reason = row.reason.includes('rate limited') ?
       'GitHub’s anonymous request limit was reached. Try later or use the CLI with your own GitHub token.' :
@@ -64,9 +72,12 @@ function options(open) {
 function render(input, report) {
   current = report;
   sharing = shareText(input, report.counts, new Date().toISOString());
-  id('result-heading').textContent = report.exitCode === 0 ? 'Checksums match' :
-    report.counts.MISMATCH ? 'Checksum mismatch' : report.counts.ERROR ? 'Check failed' : 'Check incomplete';
+  const tagMismatch = report.results.some(row => row.tagCheck === 'MISMATCH');
+  id('result-heading').textContent = report.counts.ERROR ? 'Check failed' :
+    tagMismatch ? 'Release tag mismatch' : report.counts.MISMATCH ? 'Checksum mismatch' :
+    report.exitCode === 0 ? 'Checksums match' : 'Check incomplete';
   id('source').textContent = [input.repo, input.refs[0] || 'default branch', input.file,
+    input.requireSameTag ? 'Same-repository tag check enabled' : '',
     input.targets.length ? 'Only ' + input.targets[0] : ''].filter(Boolean).join(' · ');
   id('counts').replaceChildren(...Object.entries(report.counts).filter(([, n]) => n)
     .map(([status, count]) => badge(status, count + ' ')));
@@ -101,6 +112,7 @@ function loadShared() {
     id('ref').value = input.refs[0] || '';
     id('manifest').value = input.file;
     id('target').value = input.targets[0] || '';
+    id('same-tag').checked = Boolean(input.requireSameTag);
     options(true);
     id('notice').dataset.error = 'false';
     id('notice').textContent = 'Shared check loaded. Review the settings and select Check package to get current results.';
@@ -135,6 +147,7 @@ for (const button of document.querySelectorAll('[data-copy]')) {
 id('checker').addEventListener('input', reset);
 id('repo').addEventListener('input', () => {
   if (id('extra').hidden) {
+    id('same-tag').checked = false;
     for (const key of ['ref', 'manifest', 'target']) id(key).value = '';
   }
 });
@@ -147,6 +160,7 @@ id('checker').addEventListener('submit', async event => {
     const input = packageInput({
       repository: id('repo').value, version: id('ref').value,
       path: id('manifest').value, target: id('target').value,
+      requireSameTag: id('same-tag').checked,
     });
     id('notice').dataset.error = 'false';
     id('notice').textContent = 'Checking ' + input.repo + ' on GitHub…';
@@ -175,6 +189,7 @@ for (const button of document.querySelectorAll('[data-example]')) {
     id('repo').value = repo;
     id('ref').value = ref;
     id('target').value = id('manifest').value = '';
+    id('same-tag').checked = false;
     options(true);
     id('checker').requestSubmit();
   });

@@ -14,6 +14,7 @@ const help = [
   '',
   '  -r, --repo    Read a manifest from GitHub instead of disk.',
   '  -t, --ref     Branch, tag or commit. Repeat to compare releases.',
+  '      --require-same-tag  Treat each --ref as a tag and require matching same-repository release tags.',
   '      --target  Check only this exact binary target name. Repeat for more.',
   '      --archive Inspect one local XCFramework ZIP offline (Python 3.9+).',
   '  -j, --json    Print a machine-readable report.',
@@ -30,6 +31,7 @@ try {
     options: {
       repo: { type: 'string', short: 'r' },
       ref: { type: 'string', short: 't', multiple: true },
+      'require-same-tag': { type: 'boolean' },
       target: { type: 'string', multiple: true },
       archive: { type: 'string' },
       json: { type: 'boolean', short: 'j' },
@@ -44,7 +46,7 @@ try {
       throw new Error('Expected one manifest path and non-empty option values');
     }
     const report = await runCheck({ repo: values.repo, refs: values.ref, file: positionals[0],
-      targets: values.target, archive: values.archive },
+      targets: values.target, archive: values.archive, requireSameTag: values['require-same-tag'] },
       github({ token: process.env.GITHUB_TOKEN }));
     console.log(values.json ? JSON.stringify(report, null, 2) : terminal(report));
     process.exitCode = report.exitCode;

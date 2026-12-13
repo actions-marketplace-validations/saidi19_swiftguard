@@ -1,4 +1,4 @@
-import { maxManifest, releasePath } from './github.mjs';
+import { maxManifest, releaseInfo } from './github.mjs';
 import { parseManifest } from './swift.mjs';
 
 const sha256 = /^[a-f0-9]{64}$/i;
@@ -25,8 +25,7 @@ function mismatchEvidence(release, asset, expected) {
   };
 }
 
-async function checkTarget(target, api) {
-  const path = releasePath(target.url);
+async function checkDigest(target, path, api) {
   if (!path) return { status: 'UNKNOWN', reason: target.url ? 'Unsupported release URL' : 'Cannot resolve target URL' };
   if (!sha256.test(target.expected)) return { status: 'UNKNOWN', reason: 'Cannot resolve a 64-digit SHA-256 checksum' };
   const release = await api.release(path);
@@ -40,6 +39,23 @@ async function checkTarget(target, api) {
   return { status: 'MISMATCH', actual, ...mismatchEvidence(release, asset, expected) };
 }
 
+async function checkTarget(row, api, requireSameTag) {
+  const release = releaseInfo(row.url);
+  let result;
+  try { result = await checkDigest(row, release?.path, api); }
+  catch (error) { result = { status: 'ERROR', reason: error.message }; }
+  if (!requireSameTag || !release) return result;
+
+  // Dependencies in other repositories have their own version timelines.
+  const sameRepo = row.repo.toLowerCase() === release.repo.toLowerCase();
+  const tagCheck = !sameRepo ? 'EXTERNAL' : row.ref === release.tag ? 'MATCH' : 'MISMATCH';
+  const digestMatches = result.actual ? result.status === 'MATCH' : null;
+  // A known tag difference is actionable even when GitHub has no digest.
+  // Preserve request errors and their higher exit code.
+  if (tagCheck === 'MISMATCH' && result.status !== 'ERROR') result.status = 'MISMATCH';
+  return { ...result, releaseRepo: release.repo, releaseTag: release.tag, tagCheck, digestMatches };
+}
+
 export async function localManifest(file) {
   const { readFile, stat } = await import('node:fs/promises');
   const info = await stat(file);
@@ -47,18 +63,22 @@ export async function localManifest(file) {
   return readFile(file, 'utf8');
 }
 
-export async function check({ repo, refs = [], file = 'Package.swift', targets = [] }, api) {
+export async function check({ repo, refs = [], file = 'Package.swift', targets = [], requireSameTag = false }, api) {
   const results = [];
   const selected = new Set(targets);
   if (targets.some(name => !name.trim() || name === '(dynamic name)')) {
     throw new Error('Expected a non-empty, statically resolved target name');
+  }
+  if (requireSameTag && (!repo || !refs.length || refs.some(t => !t.trim() || t.startsWith('refs/')))) {
+    throw new Error('Same-tag checks require a repository and explicit tag names without a refs/ prefix');
   }
   if (!repo && refs.length) throw new Error('--ref requires --repo');
   if (refs.length > 20) throw new Error('Check at most 20 refs per invocation');
   for (const ref of refs.length ? new Set(refs) : [null]) {
     const source = { repo: repo || null, ref, file };
     try {
-      const text = repo ? await api.manifest(repo, ref, file) : await localManifest(file);
+      const revision = requireSameTag ? 'refs/tags/' + ref : ref;
+      const text = repo ? await api.manifest(repo, revision, file) : await localManifest(file);
       let declarations;
       try { declarations = parseManifest(text); }
       catch (error) {
@@ -73,8 +93,7 @@ export async function check({ repo, refs = [], file = 'Package.swift', targets =
         if (selected.size && !selected.has(target.target)) continue;
         missing.delete(target.target);
         const row = { ...source, ...target };
-        try { results.push({ ...row, ...await checkTarget(target, api) }); }
-        catch (error) { results.push({ ...row, status: 'ERROR', reason: error.message }); }
+        results.push({ ...row, ...await checkTarget(row, api, requireSameTag) });
       }
       for (const target of missing) {
         results.push({ ...source, target, status: 'UNKNOWN', reason: 'No remote declaration resolved to this target name' });
@@ -83,7 +102,9 @@ export async function check({ repo, refs = [], file = 'Package.swift', targets =
       results.push({ ...source, status: 'ERROR', reason: error.message });
     }
   }
-  return reportFor(results, [...selected]);
+  const report = reportFor(results, [...selected]);
+  if (requireSameTag) report.requireSameTag = true;
+  return report;
 }
 
 export function reportFor(results, selectedTargets) {

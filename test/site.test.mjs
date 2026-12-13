@@ -68,3 +68,14 @@ test('anonymous web check decodes UTF-8 and compares metadata without retrieving
     ['https://api.github.com/repos/a/b/releases/tags/v1', 'omit', undefined],
   ]);
 });
+
+test('the explicit release tag check survives shared links and reports', () => {
+  const input = packageInput({ repository: 'acme/sdk', version: '1.2.0', requireSameTag: true });
+  const share = shareText(input, { MATCH: 0, MISMATCH: 1, UNKNOWN: 0, ERROR: 0 }, '2026-12-13');
+  assert.match(share.report, /tag check enabled/);
+  assert.match(share.link, /sameTag=1/);
+  assert.deepEqual(sharedInput(new URL(share.link).hash), input);
+  assert.throws(() => sharedInput('#repo=acme/sdk&sameTag=1'), /tag name/);
+  assert.throws(() => sharedInput('#repo=acme/sdk&ref=v1&sameTag=false'), /same-tag/);
+  assert.throws(() => sharedInput('#repo=acme/sdk&ref=v1&sameTag=1&sameTag=1'), /same-tag/);
+});

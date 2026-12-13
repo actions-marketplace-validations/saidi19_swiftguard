@@ -48,6 +48,8 @@ button{cursor:pointer;border:0;padding:0;background:none}
 #extra{margin-top:21px}
 #extra label{font-size:13px}
 #extra input{display:block;padding:0 12px;margin-top:8px;height:43px;font-size:14px}
+#extra .tag-rule{grid-column:1/-1;display:flex;align-items:center;gap:9px;cursor:pointer;line-height:1.5}
+#extra #same-tag{flex:none;appearance:auto;width:17px;height:17px;margin:0;padding:0;accent-color:#cb400f;cursor:pointer}
 .fine{color:var(--mute);font-size:13px;line-height:1.5;margin-top:20px}
 form .fine{border-top:1px solid #ecede9;padding-top:16px}
 #notice:not(:empty){margin:22px 0 0;padding:14px 18px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:white}

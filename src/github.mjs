@@ -7,7 +7,7 @@ export function validRepo(repo) {
 }
 
 // Only GitHub API paths are requested. Release assets themselves are never fetched.
-export function releasePath(url) {
+export function releaseInfo(url) {
   if (!url || /[\s\\?#]/.test(url)) return null;
   const parts = /^https:\/\/github\.com\/([^/]+\/[^/]+)\/releases\/download\/([^/]+)\/([^/]+)$/.exec(url);
   if (!parts || !validRepo(parts[1])) return null;
@@ -16,10 +16,14 @@ export function releasePath(url) {
     const filename = decodeURIComponent(parts[3]);
     if (!tag.split('/').every(isSegment) || /[\x00-\x1f/\\\x7f]/.test(filename) ||
         ['.', '..'].includes(filename)) return null;
-    return '/repos/' + parts[1] + '/releases/tags/' + encodeURIComponent(tag);
+    return { repo: parts[1], tag, path: '/repos/' + parts[1] + '/releases/tags/' + encodeURIComponent(tag) };
   } catch {
     return null;
   }
+}
+
+export function releasePath(url) {
+  return releaseInfo(url)?.path ?? null;
 }
 
 export function github({ token, request = fetch, signal } = {}) {

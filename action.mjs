@@ -5,7 +5,10 @@ import { summary, terminal } from './src/report.mjs';
 
 const env = process.env;
 try {
+  const requireSameTag = env.INPUT_REQUIRE_SAME_TAG?.trim().toLowerCase() || 'false';
+  if (!['true', 'false'].includes(requireSameTag)) throw new Error('require_same_tag must be true or false');
   const report = await runCheck({
+    requireSameTag: requireSameTag === 'true',
     archive: env.INPUT_ARCHIVE?.trim() || undefined,
     repo: env.INPUT_REPOSITORY?.trim(),
     file: env.INPUT_MANIFEST?.trim() || 'Package.swift',

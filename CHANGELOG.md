@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.0](https://github.com/saidi19/swiftguard/releases/tag/v0.4.0) · 2026-12-13
+
+- Catch a package tag that still points to a previous same-repository release even when its SHA-256 agrees. Enable `--require-same-tag` in the CLI, `require_same_tag: true` in the Action or the checkbox in the web checker.
+- Show external release tags separately and continue verifying their checksums. Existing checks keep their previous behavior by default.
+- Preserve the setting in shared links, summaries and JSON reports.
+
 ## [0.3.0](https://github.com/saidi19/swiftguard/releases/tag/v0.3.0) · 2026-12-13
 
 - Check one local XCFramework ZIP against a local manifest with `--archive` and `--target` or the Action's `archive` and `targets` inputs. The offline check uses Python 3.9+ and reports archive structure separately from SHA-256 agreement.

@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { summary, terminal } from '../src/report.mjs';
 
 function run(args, env = {}) {
@@ -69,4 +70,45 @@ test('runner logs and report tables do not interpret target text as commands or 
   assert.match(md, /a{64}.*b{64}/);
   assert.doesNotMatch(md, /<img>|\|<img/);
   assert.doesNotMatch(terminal(report), /\n::warning|##\[/);
+});
+
+test('CLI and Action reject a missing tag or a misspelled policy instead of ignoring it', () => {
+  const cliError = run([cli, '--repo', 'example/sdk', '--require-same-tag']);
+  assert.equal(cliError.status, 3);
+  assert.match(cliError.stderr, /Same-tag/);
+  for (const value of ['true', 'treu']) {
+    const result = run(['action.mjs'], { INPUT_REQUIRE_SAME_TAG: value });
+    assert.equal(result.status, 3);
+    assert.match(result.stderr, /Same-tag|true or false/);
+  }
+});
+
+test('CLI and Action fail on the wrong tag even when the binary has the pinned digest', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'swiftguard-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const url = 'https://github.com/acme/sdk/releases/download/1.0.0/SDK.zip';
+  const digest = 'f'.repeat(64);
+  const manifest = '.binaryTarget(name: "SDK", url: "' + url + '", checksum: "' + digest + '")';
+  const mock = join(dir, 'api.mjs');
+  writeFileSync(mock, `
+    globalThis.fetch = async endpoint => {
+      if (endpoint.endsWith('/contents/Package.swift?ref=refs%2Ftags%2F1.0.1')) {
+        return Response.json({type: 'file', encoding: 'base64', content: '${Buffer.from(manifest).toString('base64')}'});
+      }
+      if (endpoint.endsWith('/releases/tags/1.0.0')) {
+        return Response.json({assets: [{state:'uploaded', browser_download_url:'${url}', digest:'sha256:${digest}'}]});
+      }
+      throw new Error('Unexpected API call');
+    };
+  `);
+  const cliResult = run(['--import', pathToFileURL(mock).href, cli, '--repo', 'acme/sdk', '--ref', '1.0.1', '--require-same-tag', '--json']);
+  assert.equal(cliResult.status, 1);
+  assert.equal(JSON.parse(cliResult.stdout).results[0].digestMatches, true);
+  const action = run(['--import', pathToFileURL(mock).href, 'action.mjs'], {
+    INPUT_REPOSITORY: 'acme/sdk', INPUT_REFS: '1.0.1', INPUT_REQUIRE_SAME_TAG: 'true',
+    GITHUB_STEP_SUMMARY: join(dir, 'summary'), GITHUB_OUTPUT: join(dir, 'outputs'),
+  });
+  assert.equal(action.status, 1);
+  assert.match(readFileSync(join(dir, 'summary'), 'utf8'), /Tag mismatch.*SHA-256 matches/);
+  assert.match(readFileSync(join(dir, 'outputs'), 'utf8'), /mismatch=1/);
 });

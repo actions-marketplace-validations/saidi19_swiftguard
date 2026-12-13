@@ -22,6 +22,7 @@ function inspectArchive(path) {
 // Never infer a filesystem path from manifest content or contact the network.
 export async function runCheck(options, api) {
   if (options.archive === undefined) return check(options, api);
+  if (options.requireSameTag) throw new Error('Same-tag checks cannot be used with a local archive');
   const { archive, file = 'Package.swift', targets = [], repo, refs = [] } = options;
   if (!archive || repo || refs.length || targets.length !== 1 || !targets[0].trim() ||
       targets[0] === '(dynamic name)') {
