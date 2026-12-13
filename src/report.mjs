@@ -28,8 +28,21 @@ function totals({ counts: c }) {
   return c.MATCH + ' matched · ' + c.MISMATCH + ' mismatched · ' + c.UNKNOWN + ' unknown · ' + c.ERROR + ' errors';
 }
 
+function evidence(row, format) {
+  const clues = [];
+  if (row.otherAssets?.length) {
+    const names = row.otherAssets.slice(0, 3).map(format).join(', ');
+    const more = row.otherAssets.length - 3;
+    clues.push('Manifest digest also found on ' + names + (more > 0 ? ' and ' + more + ' more' : ''));
+  }
+  if (row.releasePublishedAt) clues.push('Release published ' + format(row.releasePublishedAt));
+  if (row.assetCreatedAt) clues.push('Asset created ' + format(row.assetCreatedAt));
+  return clues;
+}
+
 export function terminal(report) {
   const lines = [];
+  if (report.selectedTargets) lines.push('Checking only ' + report.selectedTargets.map(clean).join(', '), '');
   for (const row of report.results) {
     lines.push(row.status.padEnd(9) + ' ' + clean(row.target || 'Manifest') + '  ' + clean(location(row)));
     if (row.reason) lines.push('          ' + clean(row.reason));
@@ -38,19 +51,22 @@ export function terminal(report) {
       else lines.push('          Manifest  ' + row.expected, '          GitHub    ' + row.actual);
     }
     if (row.status !== 'MATCH' && releasePath(row.url)) lines.push('          ' + clean(row.url));
+    for (const clue of evidence(row, clean)) lines.push('          ' + clue);
   }
   lines.push('', 'SwiftGuard  ' + totals(report));
   return lines.join('\n');
 }
 
 export function summary(report) {
-  const lines = ['## SwiftGuard', '', totals(report), '',
-    '| Result | Target | Manifest | Details |', '| --- | --- | --- | --- |'];
+  const lines = ['## SwiftGuard', '', totals(report), ''];
+  if (report.selectedTargets) lines.push('Checking only ' + report.selectedTargets.map(code).join(', '), '');
+  lines.push('| Result | Target | Manifest | Details |', '| --- | --- | --- | --- |');
   for (const row of report.results.slice(0, 100)) {
     const detail = row.reason ? code(row.reason) :
       row.status === 'MATCH' ? code(row.actual.slice(0, 12)) :
       'Manifest ' + code(row.expected) + '<br>GitHub ' + code(row.actual);
-    lines.push('| **' + row.status + '** | ' + code(row.target || '—') + ' | ' + sourceLink(row) + ' | ' + detail + ' |');
+    const details = [detail, ...evidence(row, code)].join('<br>');
+    lines.push('| **' + row.status + '** | ' + code(row.target || '—') + ' | ' + sourceLink(row) + ' | ' + details + ' |');
   }
   if (report.results.length > 100) lines.push('', 'First 100 results shown. See the job log for all checks.');
   lines.push('', 'Compared manifest checksums with GitHub release metadata. No binary downloads.', '');

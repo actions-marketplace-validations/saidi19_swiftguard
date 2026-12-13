@@ -4,7 +4,7 @@ Start with a single tag whose `Package.swift` declares a remote binary on GitHub
 
 ## Check one version
 
-In a repository where you can run Actions, copy [this workflow](../.github/workflows/try-swiftguard.yml) to `.github/workflows/try-swiftguard.yml` on the default branch. It pins the Action to the v0.1.0 commit and requests only read access to contents. It cannot block a release or a pull request because it runs only on manual dispatch.
+In a repository where you can run Actions, copy [this workflow](../.github/workflows/try-swiftguard.yml) to `.github/workflows/try-swiftguard.yml` on the default branch. It pins the Action to the v0.2.0 implementation and requests only read access to contents. The workflow runs only on manual dispatch.
 
 1. Open **Actions → Try SwiftGuard → Run workflow** in your repository. Leave the workflow branch on its default.
 2. Enter the package repository, version and relative path. The example below uses a separate repository for release assets.
@@ -15,6 +15,9 @@ In a repository where you can run Actions, copy [this workflow](../.github/workf
 | Package | `airbnb/lottie-spm` |
 | Version | `4.6.1` |
 | Manifest | `Package.swift` |
+| Target (optional) | `Lottie` |
+
+Leave the target blank for all remote binaries. Specifying a name checks only that target. A typo or renamed target yields `UNKNOWN`.
 
 This example references a ZIP on [airbnb/lottie-ios](https://github.com/airbnb/lottie-ios/releases/tag/4.6.1). On 13 December 2026 it returned one match. Use only public examples for public logs. Do not paste credentials into these inputs.
 

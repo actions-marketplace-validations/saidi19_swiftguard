@@ -63,15 +63,18 @@ export function github({ token, request = fetch } = {}) {
           data.size > maxManifest) throw new Error('Expected a manifest file of at most 1 MiB');
       return Buffer.from(data.content, 'base64').toString('utf8');
     },
-    async asset(path, url) {
+    async release(path) {
       if (!cache.has(path)) {
         if (cache.size >= 50) throw new Error('Limit of 50 distinct release lookups reached');
         cache.set(path, get(path).then(data => {
           if (!Array.isArray(data?.assets)) throw new Error('GitHub response has no asset list');
-          return new Map(data.assets.map(asset => [asset.browser_download_url, asset]));
+          return {
+            publishedAt: data.published_at,
+            assets: new Map(data.assets.map(asset => [asset.browser_download_url, asset])),
+          };
         }));
       }
-      return (await cache.get(path)).get(url);
+      return cache.get(path);
     },
   };
 }

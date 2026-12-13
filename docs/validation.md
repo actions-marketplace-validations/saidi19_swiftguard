@@ -12,6 +12,24 @@ At the time of the check, all six Swift binary targets matched in [0.20.36](http
 
 The [offline fixture](../test/fixtures/digests.json) preserves the observed tag, target name, file name, manifest hash and GitHub hash for those 12 checks plus [Lottie 4.6.1](https://github.com/airbnb/lottie-spm/blob/0aff16288f8dc1e3dab35cbf5cf45979673fd3df/Package.swift#L6-L10). Tests construct short Swift examples from those facts. They do not depend on the status of a third-party service.
 
+## Investigate one binary with v0.2.0
+
+The [Carnets issue](https://github.com/holzschu/Carnets/issues/358) contains two starting checksums. The build log's `8a8de08e…` corresponds to `openssl-dynamic.frameworks.zip`. The [pinned manifest](https://github.com/holzschu/Carnets/blob/dd8681f0f96f55f4a345283e9cd3ad9ecb2009da/xcfs/Package.swift#L18-L22) has `421712e7…`. Both point at an XCFramework archive whose published digest starts with `329e8317…`.
+
+```sh
+swiftguard --repo holzschu/Carnets --ref dd8681f0f96f55f4a345283e9cd3ad9ecb2009da --target openssl xcfs/Package.swift
+```
+
+The command returned one mismatch and no sibling match. A separate local example using the log's starting checksum identified `openssl-dynamic.frameworks.zip` on the [same release](https://github.com/holzschu/openssl-apple/releases/tag/v1.1.1w) and still failed. The unfiltered manifest also had 11 targets without published SHA-256 values. This case is separate from the sample counts above.
+
+For a comparison across tags, run the following command.
+
+```sh
+swiftguard --repo RunanywhereAI/runanywhere-swift --ref 0.20.36 --ref 0.20.37 --target RABackendONNXBinary --json
+```
+
+The first ref matched. For the second, GitHub reported a release publication time of 23 September 2026 and an asset creation time of 28 October 2026. Those dates can guide a search through publishing logs. They do not identify the job that uploaded the file.
+
 ## Additional SDKs
 
 Each row is one CLI run using `--repo` and `--ref`. The last two packages point at non-GitHub hosts, which are intentionally outside the scope of this version.

@@ -39,6 +39,25 @@ test('Action generates a job summary and numeric outputs even when inconclusive'
   assert.equal(readFileSync(join(dir, 'outputs'), 'utf8'), 'match=0\nmismatch=0\nunknown=1\nerror=0\ncode=2\n');
 });
 
+test('CLI and Action both report every explicitly requested target', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'swiftguard-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const manifest = 'test/fixtures/Unsupported.swift';
+  const result = run([cli, manifest, '--target', 'Demo', '--target', 'Missing', '--json']);
+  assert.equal(result.status, 2);
+  const json = JSON.parse(result.stdout);
+  assert.deepEqual(json.selectedTargets, ['Demo', 'Missing']);
+  assert.equal(json.counts.UNKNOWN, 2);
+  const action = run(['action.mjs'], {
+    INPUT_MANIFEST: manifest, INPUT_TARGETS: 'Demo\r\nMissing\r\n',
+    GITHUB_OUTPUT: join(dir, 'outputs'), GITHUB_STEP_SUMMARY: join(dir, 'summary'),
+  });
+  assert.equal(action.status, 2);
+  assert.match(action.stdout, /Checking only Demo, Missing/);
+  assert.match(readFileSync(join(dir, 'summary'), 'utf8'), /Checking only.*Demo.*Missing/);
+  assert.match(readFileSync(join(dir, 'outputs'), 'utf8'), /unknown=2/);
+});
+
 test('runner logs and report tables do not interpret target text as commands or markup', () => {
   const report = {
     counts: { MATCH: 0, MISMATCH: 1, ERROR: 0, UNKNOWN: 0 },
