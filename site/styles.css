@@ -55,7 +55,13 @@ form .fine{border-top:1px solid #ecede9;padding-top:16px}
 #results{margin-top:22px}
 h2{font-size:23px;letter-spacing:-.7px}
 #result-heading:focus{outline:none}
-.result-top{justify-content:space-between}
+.result-top{justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sharing{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:16px;border-top:1px solid var(--line);padding-top:18px}
+.sharing button{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;min-height:40px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:13px;font-weight:550}
+.sharing button:hover{background:#f8f8f5;border-color:#b7b9b4}
+#copy-status:not(:empty){margin-top:14px;font-size:14px;color:#12643a}
+#copy-fallback{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;margin-top:6px;font:13px var(--mono)}
+.sharing~.fine{margin-top:10px}
 #download{font-size:14px;font-weight:570;color:#b3390c}
 #source{font:13px/1.6 var(--mono);color:var(--mute);margin-top:8px;overflow-wrap:anywhere}
 #counts{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}

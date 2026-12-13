@@ -1,0 +1,24 @@
+name: Verify Homebrew install
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    if: github.repository == 'saidi19/swiftguard'
+    runs-on: macos-latest
+    timeout-minutes: 12
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_ANALYTICS: '1'
+    steps:
+      - name: Install and exercise the released CLI on a fresh runner
+        run: |
+          brew tap saidi19/swiftguard https://github.com/saidi19/swiftguard.git
+          brew install saidi19/swiftguard/swiftguard
+          swiftguard --version
+          brew test saidi19/swiftguard/swiftguard

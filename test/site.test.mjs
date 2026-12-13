@@ -4,18 +4,32 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
 execFileSync(process.execPath, ['scripts/build-site.mjs']);
-const { packageInput, sourceLink } = await import('../_site/input.mjs');
+const { packageInput, sourceLink, sharedInput, shareText } = await import('../_site/input.mjs');
 const { check } = await import('../_site/src/check.mjs');
 const { github } = await import('../_site/src/github.mjs');
 
 test('the built site publishes only the checker and three shared modules', () => {
   assert.deepEqual(readdirSync('_site').sort(),
-    ['app.mjs', 'index.html', 'input.mjs', 'mark.svg', 'package.svg', 'src', 'styles.css']);
+    ['app.mjs', 'check.svg', 'index.html', 'input.mjs', 'mark.svg', 'package.svg', 'src', 'styles.css']);
   assert.deepEqual(readdirSync('_site/src').sort(), ['check.mjs', 'github.mjs', 'swift.mjs']);
   for (const name of readdirSync('_site/src')) {
     assert.deepEqual(readFileSync('_site/src/' + name), readFileSync('src/' + name));
   }
   assert.match(readFileSync('_site/index.html', 'utf8'), /connect-src https:\/\/api.github.com;/);
+});
+
+test('share links carry only inputs and the README badge never promises a passing check', () => {
+  const input = packageInput({ repository: 'acme/pkg', version: 'release/v1', path: 'SDK/Package.swift', target: 'Kit) [a](url)' });
+  const share = shareText(input, { MATCH: 1, MISMATCH: 2, UNKNOWN: 0, ERROR: 0 }, '2026-12-13');
+  assert.deepEqual(sharedInput(new URL(share.link).hash), input);
+  assert.match(share.report, /2 mismatched/);
+  assert.doesNotMatch(share.badge, /pass|matched|Kit\)/i);
+  assert.doesNotMatch(share.link, /2026|MATCH/);
+  assert.equal(sharedInput('#guide'), null);
+  assert.throws(() => sharedInput('#repo=github.com%40example.com/x/y'));
+  assert.throws(() => sharedInput('#repo=a/b&path=..%2Ffoo'));
+  assert.throws(() => sharedInput('#repo=a/b&target=%0a'));
+  assert.throws(() => sharedInput('#repo=a/b&target=' + 'a'.repeat(256)));
 });
 
 test('the form accepts public GitHub repo links and exact selectors', () => {

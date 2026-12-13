@@ -1,6 +1,6 @@
 {
   "name": "@saidi19/swiftguard",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Check SwiftPM binary targets against published GitHub release digests.",
   "license": "MIT",
   "repository": "github:saidi19/swiftguard",

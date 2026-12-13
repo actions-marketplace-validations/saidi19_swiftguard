@@ -1,5 +1,19 @@
 # Release check examples
 
+## Inspect local ZIPs with v0.3.0
+
+On 13 December 2026 the offline check compared [Lottie 4.6.1](https://github.com/airbnb/lottie-spm/blob/4.6.1/Package.swift) with the corresponding Lottie.xcframework.zip. Its SHA-256 matched and all eight declared library slices had a nonempty binary. Some used a versioned executable path. The check did not compile or load the binaries.
+
+Both Apple ZIPs from [faiss-mobile v1.14.1](https://github.com/DeveloperMindset-com/faiss-mobile/issues/9) contained an empty bundle directory and no Info.plist when tested. Both returned `structure: INVALID` and `digestMatches: false`. The [archive tests](../test/archive.test.mjs) also construct an empty bundle with a matching digest to ensure it still fails.
+
+With a local copy of the tagged manifest and its ZIP, run the following command.
+
+```sh
+swiftguard Package.swift --archive Lottie.xcframework.zip --target Lottie --json
+```
+
+## Online release checks
+
 On 13 December 2026, the CLI checked 15 manifest versions from 14 public repositories. It returned 40 matches, 6 mismatches and 2 unknowns. No API errors occurred. Every mismatch came from one known incident. These are compatibility checks on a selected sample. They provide no estimate of breakage rates or adoption.
 
 ## Reproduce a change across releases

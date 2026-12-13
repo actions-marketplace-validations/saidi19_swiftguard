@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="134" height="22" viewBox="0 0 134 22" role="img" aria-label="SwiftGuard: check SwiftPM">
+  <rect width="134" height="22" rx="4" fill="#282a28"/>
+  <path d="M67 0h63q4 0 4 4v14q0 4-4 4H67Z" fill="#ba370d"/>
+  <g text-anchor="middle" font-family="Verdana,Arial,sans-serif" font-size="10" fill="white">
+    <text x="33.5" y="14.5" font-weight="bold">SwiftGuard</text>
+    <text x="100.5" y="14.5">check SwiftPM</text>
+  </g>
+</svg>

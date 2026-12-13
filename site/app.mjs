@@ -1,6 +1,6 @@
 import { check } from './src/check.mjs';
 import { github } from './src/github.mjs';
-import { packageInput, sourceLink } from './input.mjs';
+import { packageInput, sourceLink, sharedInput, shareText } from './input.mjs';
 
 const id = name => document.getElementById(name);
 const examples = {
@@ -11,6 +11,7 @@ const examples = {
 const labels = { MATCH: 'Matched', MISMATCH: 'Mismatch', UNKNOWN: 'Unknown', ERROR: 'Error' };
 let controller;
 let current;
+let sharing;
 
 function element(tag, text) {
   const el = document.createElement(tag);
@@ -62,6 +63,7 @@ function options(open) {
 
 function render(input, report) {
   current = report;
+  sharing = shareText(input, report.counts, new Date().toISOString());
   id('result-heading').textContent = report.exitCode === 0 ? 'Checksums match' :
     report.counts.MISMATCH ? 'Checksum mismatch' : report.counts.ERROR ? 'Check failed' : 'Check incomplete';
   id('source').textContent = [input.repo, input.refs[0] || 'default branch', input.file,
@@ -80,6 +82,9 @@ function reset() {
   controller?.abort();
   controller = null;
   current = null;
+  sharing = null;
+  id('copy-status').textContent = '';
+  id('copy-fallback').hidden = true;
   id('notice').textContent = '';
   id('results').hidden = true;
   id('run').disabled = false;
@@ -87,6 +92,46 @@ function reset() {
 }
 
 id('toggle').addEventListener('click', () => options(id('extra').hidden));
+function loadShared() {
+  try {
+    const input = sharedInput(window.location.hash);
+    if (!input) return;
+    reset();
+    id('repo').value = input.repo;
+    id('ref').value = input.refs[0] || '';
+    id('manifest').value = input.file;
+    id('target').value = input.targets[0] || '';
+    options(true);
+    id('notice').dataset.error = 'false';
+    id('notice').textContent = 'Shared check loaded. Review the settings and select Check package to get current results.';
+  } catch {
+    reset();
+    id('notice').dataset.error = 'true';
+    id('notice').textContent = 'Invalid shared link. Enter a public repository to start a new check.';
+  }
+}
+window.addEventListener('hashchange', loadShared);
+loadShared();
+
+for (const button of document.querySelectorAll('[data-copy]')) {
+  button.addEventListener('click', async () => {
+    if (!sharing) return;
+    const snapshot = sharing;
+    const text = snapshot[button.dataset.copy];
+    id('copy-fallback').hidden = true;
+    try {
+      await navigator.clipboard.writeText(text);
+      if (snapshot === sharing) id('copy-status').textContent = button.dataset.done;
+    } catch {
+      if (snapshot !== sharing) return;
+      id('copy-status').textContent = 'Select and copy the text below.';
+      const box = id('copy-fallback');
+      box.value = text;
+      box.hidden = false;
+      box.select();
+    }
+  });
+}
 id('checker').addEventListener('input', reset);
 id('repo').addEventListener('input', () => {
   if (id('extra').hidden) {

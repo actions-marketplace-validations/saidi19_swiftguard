@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
-import { check } from '../src/check.mjs';
+import { runCheck } from '../src/run.mjs';
 import { github } from '../src/github.mjs';
 import { terminal } from '../src/report.mjs';
 import pkg from '../package.json' with { type: 'json' };
@@ -9,11 +9,13 @@ const help = [
   'SwiftGuard ' + pkg.version + '  •  Check SwiftPM binaries against GitHub Releases',
   '',
   '  swiftguard [Package.swift] [--target NAME]... [--json]',
+  '  swiftguard [Package.swift] --archive FILE.zip --target NAME [--json]',
   '  swiftguard --repo OWNER/REPO [--ref TAG]... [path/Package.swift] [--target NAME]... [--json]',
   '',
   '  -r, --repo    Read a manifest from GitHub instead of disk.',
   '  -t, --ref     Branch, tag or commit. Repeat to compare releases.',
   '      --target  Check only this exact binary target name. Repeat for more.',
+  '      --archive Inspect one local XCFramework ZIP offline (Python 3.9+).',
   '  -j, --json    Print a machine-readable report.',
   '  -v, --version Print the version.',
   '  -h, --help    Show this help.',
@@ -29,6 +31,7 @@ try {
       repo: { type: 'string', short: 'r' },
       ref: { type: 'string', short: 't', multiple: true },
       target: { type: 'string', multiple: true },
+      archive: { type: 'string' },
       json: { type: 'boolean', short: 'j' },
       version: { type: 'boolean', short: 'v' },
       help: { type: 'boolean', short: 'h' },
@@ -40,7 +43,8 @@ try {
     if (positionals.length > 1 || values.repo === '' || values.ref?.includes('')) {
       throw new Error('Expected one manifest path and non-empty option values');
     }
-    const report = await check({ repo: values.repo, refs: values.ref, file: positionals[0], targets: values.target },
+    const report = await runCheck({ repo: values.repo, refs: values.ref, file: positionals[0],
+      targets: values.target, archive: values.archive },
       github({ token: process.env.GITHUB_TOKEN }));
     console.log(values.json ? JSON.stringify(report, null, 2) : terminal(report));
     process.exitCode = report.exitCode;

@@ -40,7 +40,7 @@ async function checkTarget(target, api) {
   return { status: 'MISMATCH', actual, ...mismatchEvidence(release, asset, expected) };
 }
 
-async function localManifest(file) {
+export async function localManifest(file) {
   const { readFile, stat } = await import('node:fs/promises');
   const info = await stat(file);
   if (!info.isFile() || info.size > maxManifest) throw new Error('Expected a manifest file of at most 1 MiB');
@@ -83,8 +83,12 @@ export async function check({ repo, refs = [], file = 'Package.swift', targets =
       results.push({ ...source, status: 'ERROR', reason: error.message });
     }
   }
+  return reportFor(results, [...selected]);
+}
+
+export function reportFor(results, selectedTargets) {
   const counts = { MATCH: 0, MISMATCH: 0, UNKNOWN: 0, ERROR: 0 };
   for (const result of results) counts[result.status]++;
   const exitCode = counts.ERROR ? 3 : counts.MISMATCH ? 1 : counts.UNKNOWN ? 2 : 0;
-  return { counts, exitCode, results, ...(selected.size ? { selectedTargets: [...selected] } : {}) };
+  return { counts, exitCode, results, ...(selectedTargets.length ? { selectedTargets } : {}) };
 }

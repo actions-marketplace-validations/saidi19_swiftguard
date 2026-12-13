@@ -1,9 +1,11 @@
 name: SwiftGuard – SwiftPM Checksum Checker
-description: Compare SwiftPM binary targets with the SHA-256 digests published by GitHub Releases.
+description: Check SwiftPM binary digests against GitHub Releases or inspect a local XCFramework ZIP before publishing.
 branding:
   icon: package
   color: orange
 inputs:
+  archive:
+    description: Optional local XCFramework ZIP to inspect offline with one target and a local manifest. Requires Python 3.9+.
   manifest:
     description: Local manifest path, or a repository-relative path when repository is set
     default: Package.swift
