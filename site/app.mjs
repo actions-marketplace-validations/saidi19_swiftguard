@@ -43,7 +43,7 @@ function targetDetails(row) {
   }
   if (row.reason) {
     const reason = row.reason.includes('rate limited') ?
-      'GitHub’s anonymous request limit was reached. Try later or use the CLI with your own GitHub token.' :
+      'GitHub’s anonymous request limit was reached. Open Run in GitHub Actions below to check with a read-only job token, or try again later.' :
       row.reason.includes('API 404') ? 'Check the public repository, version, manifest path and release tag. GitHub could not find one of them.' :
       row.reason;
     item.append(element('p', reason));
@@ -100,6 +100,9 @@ function render(input, report) {
   id('trigger').value = 'manual';
   id('automation').open = false;
   updateWorkflow();
+  if (sharing.workflow && report.results.some(row => row.reason?.includes('rate limited'))) {
+    id('automation').open = true;
+  }
   const tagMismatch = report.results.some(row => row.tagCheck === 'MISMATCH');
   id('result-heading').textContent = report.counts.ERROR ? 'Check failed' :
     tagMismatch ? 'Release tag mismatch' : report.counts.MISMATCH ? 'Checksum mismatch' :

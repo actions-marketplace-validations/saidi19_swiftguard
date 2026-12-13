@@ -1,13 +1,22 @@
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 
-execFileSync(process.execPath, ['scripts/build-site.mjs']);
-const { packageInput, sourceLink, sharedInput, shareText } = await import('../_site/input.mjs');
-const { check } = await import('../_site/src/check.mjs');
-const { github } = await import('../_site/src/github.mjs');
-const { workflowFor } = await import('../_site/workflow.mjs');
+const out = mkdtempSync(join(tmpdir(), 'swiftguard-site-'));
+after(() => rmSync(out, { recursive: true, force: true }));
+execFileSync(process.execPath, ['scripts/build-site.mjs', out]);
+const html = readFileSync(join(out, 'index.html'), 'utf8');
+const folder = html.match(/src="\.\/(assets\/[a-f0-9]{20})\/app\.mjs"/)[1];
+const build = join(out, folder);
+const loadModule = name => import(pathToFileURL(join(build, name)));
+const { packageInput, sourceLink, sharedInput, shareText } = await loadModule('input.mjs');
+const { check } = await loadModule('src/check.mjs');
+const { github } = await loadModule('src/github.mjs');
+const { workflowFor } = await loadModule('workflow.mjs');
 
 test('manual workflow uses an editable checked version, the exact selectors and a pinned Action', () => {
   const input = packageInput({ repository: 'a/b', version: '1.20', path: 'SDK/Package.swift',
@@ -52,13 +61,14 @@ test('shared settings cannot insert expressions, hidden lines or invisible direc
 });
 
 test('the built site publishes only the checker and three shared modules', () => {
-  assert.deepEqual(readdirSync('_site').sort(),
-    ['app.mjs', 'check.svg', 'index.html', 'input.mjs', 'mark.svg', 'package.svg', 'src', 'styles.css', 'workflow.mjs']);
-  assert.deepEqual(readdirSync('_site/src').sort(), ['check.mjs', 'github.mjs', 'swift.mjs']);
-  for (const name of readdirSync('_site/src')) {
-    assert.deepEqual(readFileSync('_site/src/' + name), readFileSync('src/' + name));
+  assert.deepEqual(readdirSync(out).sort(), ['assets', 'check.svg', 'index.html', 'mark.svg', 'package.svg']);
+  assert.ok(html.includes('href="./' + folder + '/styles.css"'));
+  assert.deepEqual(readdirSync(build).sort(), ['app.mjs', 'input.mjs', 'src', 'styles.css', 'workflow.mjs']);
+  assert.deepEqual(readdirSync(build + '/src').sort(), ['check.mjs', 'github.mjs', 'swift.mjs']);
+  for (const name of readdirSync(build + '/src')) {
+    assert.deepEqual(readFileSync(build + '/src/' + name), readFileSync('src/' + name));
   }
-  assert.match(readFileSync('_site/index.html', 'utf8'), /connect-src https:\/\/api.github.com;/);
+  assert.match(html, /connect-src https:\/\/api.github.com;/);
 });
 
 test('share links carry only inputs and the README badge never promises a passing check', () => {
