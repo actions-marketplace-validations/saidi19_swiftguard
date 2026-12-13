@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/saidi19/swiftguard/releases/tag/v0.3.0) · 2026-12-13
+
+- Check one local XCFramework ZIP against a local manifest with `--archive` and `--target` or the Action's `archive` and `targets` inputs. The offline check uses Python 3.9+ and reports archive structure separately from SHA-256 agreement.
+- Check the payload of each declared library slice, including versioned framework executables. A correctly hashed empty bundle fails.
+- Share a timestamped summary, a reusable check link or a README badge from the web checker.
+- Install the CLI through the project's Homebrew tap.
+
 ## [0.2.1](https://github.com/saidi19/swiftguard/releases/tag/v0.2.1) · 2026-12-13
 
 - Check a public package with the [web checker](https://saidi19.github.io/swiftguard/) and save a JSON report. The browser uses the same manifest parser and comparison logic as the CLI.

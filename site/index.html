@@ -48,6 +48,14 @@
     <section id="results" aria-labelledby="result-heading" hidden>
       <div class="result-top"><h2 id="result-heading" tabindex="-1">Results</h2><button id="download" type="button">Save JSON ↓</button></div>
       <p id="source"></p><div id="counts"></div><div id="rows"></div>
+      <div class="sharing">
+        <button type="button" data-copy="report" data-done="Summary and link copied.">Copy summary</button>
+        <button type="button" data-copy="link" data-done="Check link copied.">Copy check link</button>
+        <button type="button" data-copy="badge" data-done="Badge Markdown copied."><img src="./check.svg" width="134" height="22" alt=""> Copy README badge</button>
+      </div>
+      <p id="copy-status" role="status"></p>
+      <textarea id="copy-fallback" rows="4" aria-label="Text to copy" readonly hidden></textarea>
+      <p class="fine">The link and badge reopen these settings for a fresh check. Save JSON for the full results from this run.</p>
       <p class="fine">A match confirms that the two digests agree. Keep SwiftPM’s download verification and your normal build tests.</p>
     </section>
     <section id="guide">

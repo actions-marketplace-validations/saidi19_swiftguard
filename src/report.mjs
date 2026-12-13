@@ -30,6 +30,12 @@ function totals({ counts: c }) {
 
 function evidence(row, format) {
   const clues = [];
+  if (row.archive) {
+    clues.push('Local ZIP ' + format(row.archive));
+    if (row.structure) clues.push('Structure ' + format(row.structure));
+    if (row.bundle) clues.push(format(row.bundle) + ' · ' + row.slices + ' library slice(s)');
+    if (row.digestMatches === false) clues.push('SHA-256 differs from the manifest');
+  }
   if (row.otherAssets?.length) {
     const names = row.otherAssets.slice(0, 3).map(format).join(', ');
     const more = row.otherAssets.length - 3;
@@ -48,7 +54,8 @@ export function terminal(report) {
     if (row.reason) lines.push('          ' + clean(row.reason));
     if (row.actual) {
       if (row.status === 'MATCH') lines.push('          sha256 ' + row.actual.slice(0, 12) + '…');
-      else lines.push('          Manifest  ' + row.expected, '          GitHub    ' + row.actual);
+      else lines.push('          Manifest  ' + (row.expected || 'unresolved'),
+        (row.archive ? '          ZIP       ' : '          GitHub    ') + row.actual);
     }
     if (row.status !== 'MATCH' && releasePath(row.url)) lines.push('          ' + clean(row.url));
     for (const clue of evidence(row, clean)) lines.push('          ' + clue);
@@ -64,11 +71,13 @@ export function summary(report) {
   for (const row of report.results.slice(0, 100)) {
     const detail = row.reason ? code(row.reason) :
       row.status === 'MATCH' ? code(row.actual.slice(0, 12)) :
-      'Manifest ' + code(row.expected) + '<br>GitHub ' + code(row.actual);
+      'Manifest ' + code(row.expected) + (row.archive ? '<br>ZIP ' : '<br>GitHub ') + code(row.actual);
     const details = [detail, ...evidence(row, code)].join('<br>');
     lines.push('| **' + row.status + '** | ' + code(row.target || '—') + ' | ' + sourceLink(row) + ' | ' + details + ' |');
   }
   if (report.results.length > 100) lines.push('', 'First 100 results shown. See the job log for all checks.');
-  lines.push('', 'Compared manifest checksums with GitHub release metadata. No binary downloads.', '');
+  lines.push('', report.results.some(row => row.archive)
+    ? 'Local XCFramework ZIP check. No network requests or extraction.'
+    : 'Compared manifest checksums with GitHub release metadata. No binary downloads.', '');
   return lines.join('\n');
 }

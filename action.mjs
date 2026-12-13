@@ -1,11 +1,12 @@
 import { appendFileSync } from 'node:fs';
-import { check } from './src/check.mjs';
+import { runCheck } from './src/run.mjs';
 import { github } from './src/github.mjs';
 import { summary, terminal } from './src/report.mjs';
 
 const env = process.env;
 try {
-  const report = await check({
+  const report = await runCheck({
+    archive: env.INPUT_ARCHIVE?.trim() || undefined,
     repo: env.INPUT_REPOSITORY?.trim(),
     file: env.INPUT_MANIFEST?.trim() || 'Package.swift',
     refs: (env.INPUT_REFS || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean),

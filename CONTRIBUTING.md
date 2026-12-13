@@ -4,7 +4,7 @@ A useful bug report includes a small, public or invented Swift declaration, the 
 
 ## Run the checks
 
-With Node.js 22 or newer, run `node --test` from the repository root. The tests run offline. Run `node bin/swiftguard.mjs --help` to try the CLI.
+With Node.js 22+ and Python 3.9+ on PATH, run `node --test` from the repository root. The tests run offline. Run `node bin/swiftguard.mjs --help` to try the CLI.
 
 For the web checker, run `npm run build:site` and serve the resulting `_site` folder with a static server, for example `python3 -m http.server 8080 --bind 127.0.0.1 --directory _site`. Edit files in `site` or the shared modules in `src`, then rebuild. Never put a token into the public site. The production workflow publishes the allowlisted web files from a clean checkout.
 
