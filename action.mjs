@@ -9,6 +9,7 @@ try {
     repo: env.INPUT_REPOSITORY?.trim(),
     file: env.INPUT_MANIFEST?.trim() || 'Package.swift',
     refs: (env.INPUT_REFS || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean),
+    targets: (env.INPUT_TARGETS || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean),
   }, github({ token: env.INPUT_TOKEN }));
   console.log(terminal(report));
   if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, summary(report));

@@ -11,6 +11,8 @@ inputs:
     description: GitHub owner/repo to read instead of the local checkout
   refs:
     description: One tag, branch or commit per line. Requires repository.
+  targets:
+    description: Optional exact binary target names, one per line. Checks all remote targets by default.
   token:
     description: GitHub token with contents read access
     default: ${{ github.token }}

@@ -15,12 +15,14 @@ SwiftGuard  1 matched · 0 mismatched · 0 unknown · 0 errors
 
 SwiftGuard runs on Linux, macOS and Windows with Node.js 22 or later. It has zero runtime dependencies and never executes the manifest or downloads a binary.
 
+When a checksum differs, SwiftGuard looks for the pinned digest on other files in the **same release**. It also shows when the release was published and when GitHub created the asset, if available. This helps narrow down an investigation while keeping the result as `MISMATCH`.
+
 ## Try it
 
 **Run one check without a global install.** This command downloads the published CLI into npm's cache and checks a public package.
 
 ```sh
-npm exec --yes --ignore-scripts --package=https://github.com/saidi19/swiftguard/releases/download/v0.1.0/saidi19-swiftguard-0.1.0.tgz -- swiftguard --repo airbnb/lottie-spm --ref 4.6.1
+npm exec --yes --ignore-scripts --package=https://github.com/saidi19/swiftguard/releases/download/v0.2.0/saidi19-swiftguard-0.2.0.tgz -- swiftguard --repo airbnb/lottie-spm --ref 4.6.1
 ```
 
 **To try one tag in your own GitHub repository**, copy the [manual workflow](.github/workflows/try-swiftguard.yml) to `.github/workflows/try-swiftguard.yml` on the default branch. Open **Actions → Try SwiftGuard → Run workflow**. Keep the Lottie example or supply a public package repository, its tag and the manifest path. Open the job summary to inspect the result.
@@ -32,15 +34,15 @@ The workflow runs only when you start it. It needs read-only access and no check
 Run a check from a source checkout.
 
 ```sh
-git clone --depth 1 --branch v0.1.0 https://github.com/saidi19/swiftguard.git
+git clone --depth 1 --branch v0.2.0 https://github.com/saidi19/swiftguard.git
 cd swiftguard
 node bin/swiftguard.mjs --repo airbnb/lottie-spm --ref 4.6.1
 ```
 
-Or install the CLI from the [release archive](https://github.com/saidi19/swiftguard/releases/tag/v0.1.0).
+Or install the CLI from the [release archive](https://github.com/saidi19/swiftguard/releases/tag/v0.2.0).
 
 ```sh
-npm install -g https://github.com/saidi19/swiftguard/releases/download/v0.1.0/saidi19-swiftguard-0.1.0.tgz
+npm install -g https://github.com/saidi19/swiftguard/releases/download/v0.2.0/saidi19-swiftguard-0.2.0.tgz
 
 swiftguard ./Package.swift
 swiftguard --repo airbnb/lottie-spm --ref 4.6.1 --json
@@ -48,6 +50,17 @@ swiftguard --repo your-org/your-sdk --ref 1.8.0 --ref 1.9.0 SDK/Package.swift
 ```
 
 With no arguments, SwiftGuard reads `./Package.swift`. With `--repo`, the path is relative to that repository and the default ref is its default branch. Repeat `--ref` to check tags, commits or branches. Set `GITHUB_TOKEN` for higher API limits or private repositories. Use a token with read access to the relevant repositories.
+
+### Check specific targets
+
+Use `--target` to focus on one binary without looking up unrelated releases. Repeat the flag for additional names.
+
+```sh
+swiftguard --repo airbnb/lottie-spm --ref 4.6.1 --target Lottie
+swiftguard --target Kit --target KitUI ./Package.swift
+```
+
+Names are exact and case-sensitive. A missing name yields `UNKNOWN` on that ref. All declarations with a selected name are checked. A filtered pass covers **only the selected targets**. Omit the filter to check every remote declaration.
 
 ## Check releases on GitHub Actions
 
@@ -68,7 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: saidi19/swiftguard@v0.1.0
+      - uses: saidi19/swiftguard@v0.2.0
         with:
           repository: airbnb/lottie-spm
           refs: |
@@ -78,12 +91,12 @@ jobs:
 For a manifest already checked out in your job, use a single step.
 
 ```yaml
-- uses: saidi19/swiftguard@v0.1.0
+- uses: saidi19/swiftguard@v0.2.0
   with:
     manifest: ./Package.swift
 ```
 
-The Action writes a job summary, including source links for remote manifests. It accepts `repository`, `refs`, `manifest` and `token`. The token defaults to the job's GitHub token. Outputs `match`, `mismatch`, `unknown` and `error` are counts. The `code` output matches the CLI exit code.
+The Action writes a job summary, including source links for remote manifests. It accepts `repository`, `refs`, `manifest`, `targets` (optional, one name per line) and `token`. The token defaults to the job's GitHub token. Outputs `match`, `mismatch`, `unknown` and `error` are counts. The `code` output matches the CLI exit code.
 
 ## Read a result
 
@@ -97,6 +110,8 @@ The Action writes a job summary, including source links for remote manifests. It
 Any nonzero result fails the Action. For mixed results, errors take precedence, then mismatches, then unknowns. `--json` includes `counts`, `exitCode` and each result's source, line, target, available digests and reason. Invalid CLI usage prints to stderr.
 
 **When a checksum differs**, investigate the archive before updating the manifest. Rebuild from a known source and publish a new version if needed. [Immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases) can prevent later replacement of published assets.
+
+Filtered JSON reports include `selectedTargets`. Mismatch rows include an `otherAssets` list of filenames and, when available, `releasePublishedAt` and `assetCreatedAt` in UTC. A later timestamp alone cannot establish replacement or identify the upload job. A matching filename in another row never changes the result for the requested URL.
 
 ## Scope and limits
 

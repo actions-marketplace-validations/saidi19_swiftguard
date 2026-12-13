@@ -57,3 +57,4 @@ jobs:
         with:
           repository: airbnb/lottie-spm
           refs: '4.6.1'
+          targets: Lottie

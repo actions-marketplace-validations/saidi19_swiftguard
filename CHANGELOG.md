@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.0](https://github.com/saidi19/swiftguard/releases/tag/v0.2.0) · 2026-12-13
+
+- Select exact binary target names with repeatable `--target` flags or the Action's multiline `targets` input. Missing names produce `UNKNOWN` for each affected ref.
+- On a mismatch, see which other uploaded files on the same release match the manifest digest. SwiftGuard still fails the check for the original URL.
+- Inspect the release publication and asset creation times in the CLI, JSON and Actions summary when GitHub provides them. These checks reuse the release response.
+
 ## [0.1.0](https://github.com/saidi19/swiftguard/releases/tag/v0.1.0) · 2026-12-13
 
 - Check remote SwiftPM binary declarations in a local manifest or at selected GitHub refs.
