@@ -1,0 +1,145 @@
+import { check } from './src/check.mjs';
+import { github } from './src/github.mjs';
+import { packageInput, sourceLink } from './input.mjs';
+
+const id = name => document.getElementById(name);
+const examples = {
+  Lottie: ['airbnb/lottie-spm', '4.6.1'],
+  MapLibre: ['maplibre/maplibre-gl-native-distribution', '7.1.0'],
+  Sentry: ['getsentry/sentry-cocoa', '9.37.0'],
+};
+const labels = { MATCH: 'Matched', MISMATCH: 'Mismatch', UNKNOWN: 'Unknown', ERROR: 'Error' };
+let controller;
+let current;
+
+function element(tag, text) {
+  const el = document.createElement(tag);
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+
+function badge(status, prefix = '') {
+  const el = element('span', prefix + labels[status]);
+  el.className = 'tag';
+  el.dataset.status = status;
+  return el;
+}
+
+function targetDetails(row) {
+  const item = element('details');
+  item.open = row.status !== 'MATCH';
+  const header = element('summary', row.target || 'Manifest');
+  header.append(badge(row.status));
+  item.append(header);
+  if (row.reason) {
+    const reason = row.reason.includes('rate limited') ?
+      'GitHub’s anonymous request limit was reached. Try later or use the CLI with your own GitHub token.' :
+      row.reason.includes('API 404') ? 'Check the public repository, version, manifest path and release tag. GitHub could not find one of them.' :
+      row.reason;
+    item.append(element('p', reason));
+  }
+  if (row.url) item.append(element('code', row.url));
+  if (row.expected) item.append(element('code', 'Manifest SHA-256  ' + row.expected));
+  if (row.actual) item.append(element('code', 'GitHub SHA-256  ' + row.actual));
+  if (row.otherAssets?.length) item.append(element('p', 'Manifest digest also found on ' + row.otherAssets.join(', ')));
+  if (row.releasePublishedAt) item.append(element('p', 'Release published ' + row.releasePublishedAt));
+  if (row.assetCreatedAt) item.append(element('p', 'Asset created ' + row.assetCreatedAt));
+  const href = sourceLink(row);
+  if (href) {
+    const link = element('a', 'View manifest line ' + row.line + ' on GitHub ↗');
+    link.href = href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    item.append(link);
+  }
+  return item;
+}
+
+function options(open) {
+  id('extra').hidden = !open;
+  id('toggle').setAttribute('aria-expanded', String(open));
+}
+
+function render(input, report) {
+  current = report;
+  id('result-heading').textContent = report.exitCode === 0 ? 'Checksums match' :
+    report.counts.MISMATCH ? 'Checksum mismatch' : report.counts.ERROR ? 'Check failed' : 'Check incomplete';
+  id('source').textContent = [input.repo, input.refs[0] || 'default branch', input.file,
+    input.targets.length ? 'Only ' + input.targets[0] : ''].filter(Boolean).join(' · ');
+  id('counts').replaceChildren(...Object.entries(report.counts).filter(([, n]) => n)
+    .map(([status, count]) => badge(status, count + ' ')));
+  const sorted = [...report.results].sort((a, b) => Number(a.status === 'MATCH') - Number(b.status === 'MATCH'));
+  id('rows').replaceChildren(...sorted.slice(0, 100).map(targetDetails));
+  if (sorted.length > 100) id('rows').append(element('p', 'Showing 100 results. Save JSON for the full report.'));
+  id('results').hidden = false;
+  id('result-heading').focus({ preventScroll: true });
+  if (id('results').getBoundingClientRect().top > innerHeight * 0.7) id('results').scrollIntoView({ block: 'start' });
+}
+
+function reset() {
+  controller?.abort();
+  controller = null;
+  current = null;
+  id('notice').textContent = '';
+  id('results').hidden = true;
+  id('run').disabled = false;
+  id('run').replaceChildren('Check package ', element('span', '→'));
+}
+
+id('toggle').addEventListener('click', () => options(id('extra').hidden));
+id('checker').addEventListener('input', reset);
+id('repo').addEventListener('input', () => {
+  if (id('extra').hidden) {
+    for (const key of ['ref', 'manifest', 'target']) id(key).value = '';
+  }
+});
+
+id('checker').addEventListener('submit', async event => {
+  event.preventDefault();
+  reset();
+  const task = controller = new AbortController();
+  try {
+    const input = packageInput({
+      repository: id('repo').value, version: id('ref').value,
+      path: id('manifest').value, target: id('target').value,
+    });
+    id('notice').dataset.error = 'false';
+    id('notice').textContent = 'Checking ' + input.repo + ' on GitHub…';
+    id('run').disabled = true;
+    id('run').textContent = 'Checking…';
+    const report = await check(input, github({ signal: task.signal }));
+    if (task.signal.aborted) return;
+    id('notice').textContent = '';
+    render(input, report);
+  } catch (err) {
+    if (task.signal.aborted) return;
+    id('notice').dataset.error = 'true';
+    id('notice').textContent = err.message;
+  } finally {
+    if (!task.signal.aborted) {
+      id('run').disabled = false;
+      id('run').replaceChildren('Check package ', element('span', '→'));
+    }
+  }
+});
+
+for (const button of document.querySelectorAll('[data-example]')) {
+  button.addEventListener('click', () => {
+    reset();
+    const [repo, ref] = examples[button.dataset.example];
+    id('repo').value = repo;
+    id('ref').value = ref;
+    id('target').value = id('manifest').value = '';
+    options(true);
+    id('checker').requestSubmit();
+  });
+}
+id('download').addEventListener('click', () => {
+  if (!current) return;
+  const file = new Blob([JSON.stringify(current, null, 2)], { type: 'application/json' });
+  const link = element('a');
+  link.href = URL.createObjectURL(file);
+  link.download = 'swiftguard-report.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+});

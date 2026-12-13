@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.1](https://github.com/saidi19/swiftguard/releases/tag/v0.2.1) · 2026-12-13
+
+- Check a public package with the [web checker](https://saidi19.github.io/swiftguard/) and save a JSON report. The browser uses the same manifest parser and comparison logic as the CLI.
+- Change the Action display name to SwiftGuard – SwiftPM Checksum Checker. Existing workflow paths and CLI commands still work.
+- Use UTF-8 decoding and size checks shared by the web, CLI and Action clients.
+
 ## [0.2.0](https://github.com/saidi19/swiftguard/releases/tag/v0.2.0) · 2026-12-13
 
 - Select exact binary target names with repeatable `--target` flags or the Action's multiline `targets` input. Missing names produce `UNKNOWN` for each affected ref.

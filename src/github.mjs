@@ -22,19 +22,21 @@ export function releasePath(url) {
   }
 }
 
-export function github({ token, request = fetch } = {}) {
+export function github({ token, request = fetch, signal } = {}) {
   const cache = new Map();
   async function get(path) {
     const headers = {
-      'User-Agent': 'SwiftGuard',
       'Accept': 'application/vnd.github+json',
       'X-GitHub-Api-Version': '2026-03-10',
     };
+    if (typeof window === 'undefined') headers['User-Agent'] = 'SwiftGuard';
     if (token) headers.Authorization = 'Bearer ' + token;
     let response;
     try {
+      const timeout = AbortSignal.timeout(20000);
       response = await request('https://api.github.com' + path, {
-        headers, redirect: 'error', signal: AbortSignal.timeout(20000),
+        headers, redirect: 'error', credentials: 'omit',
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       });
     } catch (error) {
       const detail = error.name === 'TimeoutError' ? 'timeout' : error.cause?.code ?? 'request failed';
@@ -61,7 +63,9 @@ export function github({ token, request = fetch } = {}) {
       const data = await get('/repos/' + repo + '/contents/' + path + (ref ? '?ref=' + encodeURIComponent(ref) : ''));
       if (data?.type !== 'file' || data.encoding !== 'base64' || typeof data.content !== 'string' ||
           data.size > maxManifest) throw new Error('Expected a manifest file of at most 1 MiB');
-      return Buffer.from(data.content, 'base64').toString('utf8');
+      const bytes = Uint8Array.from(atob(data.content), c => c.charCodeAt(0));
+      if (bytes.length > maxManifest) throw new Error('Manifest exceeds 1 MiB');
+      return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     },
     async release(path) {
       if (!cache.has(path)) {
