@@ -111,11 +111,10 @@ function readConstant(tokens, index, constants) {
   while (end < tokens.length && at(end) !== ';') {
     if (end > start && tokens[end].line > tokens[end - 1].line &&
         at(end - 1) !== '+' && at(end) !== '+' && !['.', '?', '!'].includes(at(end))) break;
-    if (tokens[end].end != null) break;
+    if (tokens[end].end != null) return constants.set(name, null);
     end++;
   }
-  const expression = tokens[end]?.end != null ? [] : tokens.slice(start, end);
-  constants.set(name, evaluate(expression, constants));
+  constants.set(name, evaluate(tokens.slice(start, end), constants));
 }
 
 function readArguments(tokens, open, constants) {

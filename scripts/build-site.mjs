@@ -1,4 +1,4 @@
-import { mkdir, copyFile, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, copyFile, readFile, rm, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 
@@ -13,6 +13,7 @@ const files = await Promise.all(names.map(name =>
 const hash = createHash('sha256');
 for (const [i, data] of files.entries()) hash.update(names[i]).update('\0').update(data).update('\0');
 const folder = 'assets/' + hash.digest('hex').slice(0, 20);
+await rm(resolve(out, 'assets'), { recursive: true, force: true });
 await mkdir(resolve(out, folder, 'src'), { recursive: true });
 await Promise.all(names.map((name, i) => writeFile(resolve(out, folder, name), files[i])));
 for (const name of ['mark.svg', 'package.svg', 'check.svg']) {

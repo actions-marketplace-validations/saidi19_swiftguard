@@ -7,9 +7,15 @@ import { inspectHosted, publicZip } from './hosted.mjs';
 function inspectArchive(path) {
   const helper = fileURLToPath(new URL('./inspect_archive.py', import.meta.url));
   const python = process.platform === 'win32' ? 'python' : 'python3';
+  const env = { PATH: process.env.PATH };
+  if (process.platform === 'win32') {
+    for (const key of ['SystemRoot', 'PATHEXT', 'TEMP', 'TMP']) {
+      if (process.env[key]) env[key] = process.env[key];
+    }
+  }
   try {
     const data = execFileSync(python, ['-I', '-B', helper, path], {
-      env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot },
+      env,
       stdio: ['ignore', 'pipe', 'pipe'], timeout: 90000, maxBuffer: 65536,
     });
     return JSON.parse(data);

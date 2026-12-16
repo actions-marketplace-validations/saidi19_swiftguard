@@ -84,12 +84,24 @@ test('partial responses, wrong lengths, oversized streams and transfer encodings
     [new Response(bytes, { status: 206 }), /HTTP 206/],
     [new Response(null, { status: 404 }), /HTTP 404/],
     [new Response(bytes, { headers: { 'content-length': 1 } }), /length/],
+    [new Response(bytes, { headers: { 'content-length': 'abc' } }), /length/],
     [new Response(bytes, { headers: { 'content-length': 100 } }), /limit/],
     [new Response(bytes, { headers: { 'content-encoding': 'gzip' } }), /encoding/],
     [new Response(Buffer.alloc(32)), /limit/],
   ]) {
     await assert.rejects(inspectHosted(url, digest, assert.fail, async () => response, 16), reason);
   }
+  const ok = await inspectHosted(url, digest, () => ({ actual: digest, structure: 'VALID' }),
+    async () => new Response(bytes, { headers: { 'content-encoding': 'IDENTITY' } }));
+  assert.equal(ok.structure, 'VALID');
+});
+
+test('inspection errors propagate cleanly without masking Python or timeout diagnostics', async () => {
+  await assert.rejects(
+    inspectHosted(url, digest, () => { throw new Error('Archive inspection failed. Check that Python 3.9+ is on PATH.'); },
+      async () => new Response(bytes)),
+    /Python 3\.9\+/
+  );
 });
 
 test('hosted verification requires exactly one target and an unambiguous source', async t => {

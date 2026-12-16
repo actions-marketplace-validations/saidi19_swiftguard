@@ -5,14 +5,14 @@ export function packageInput({ repository, version = '', path = '', target = '',
     /[\x00-\x1f\x7f]/.test(value) || value.length > [300, 255, 512, 255][i])) {
     throw new Error('Check the length and formatting of the package settings.');
   }
-  const repo = repository.trim().replace(/^(?:https:\/\/)?github\.com\//i, '')
+  const repo = repository.trim().replace(/^(?:https:\/\/)?(?:www\.)?github\.com\//i, '')
     .replace(/\/$/, '').replace(/\.git$/, '');
   if (!validRepo(repo)) throw new Error('Enter a public GitHub repository URL or owner/repository.');
   const ref = version.trim();
   if (requireSameTag && (!ref || ref.startsWith('refs/'))) {
     throw new Error('Enter a tag name such as 1.2.0 to check release tags.');
   }
-  if (/[\0-\x20?#\\]/.test(ref) || ref.split('/').some(s => ['.', '..'].includes(s))) {
+  if (/[\0-\x20?#\\]/.test(ref) || (ref && ref.split('/').some(s => !s || ['.', '..'].includes(s)))) {
     throw new Error('Enter a tag, branch or commit without spaces.');
   }
   const file = path.trim() || 'Package.swift';
@@ -33,8 +33,9 @@ export function checkLink(input) {
 }
 
 export function sharedInput(hash) {
-  if (!hash.startsWith('#repo=')) return null;
+  if (!hash.startsWith('#')) return null;
   const fields = new URLSearchParams(hash.slice(1));
+  if (!fields.has('repo')) return null;
   if (fields.has('sameTag') && (fields.get('sameTag') !== '1' || fields.getAll('sameTag').length !== 1)) {
     throw new Error('Invalid same-tag setting');
   }
@@ -56,7 +57,9 @@ export function shareText(input, counts, checkedAt) {
 }
 
 export function sourceLink({ repo, ref, file, line }) {
-  if (!validRepo(repo) || !Number.isInteger(line) || line < 1) return null;
-  const path = [ref || 'HEAD', ...file.split('/')].map(encodeURIComponent).join('/');
+  if (!validRepo(repo) || !Number.isInteger(line) || line < 1 || typeof file !== 'string') return null;
+  const parts = [...(ref || 'HEAD').split('/'), ...file.split('/')];
+  if (parts.some(part => !part || part === '.' || part === '..')) return null;
+  const path = parts.map(encodeURIComponent).join('/');
   return 'https://github.com/' + repo + '/blob/' + path + '#L' + line;
 }

@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.5.1](https://github.com/saidi19/swiftguard/releases/tag/v0.5.1) · 2026-12-16
+
+- Verify actual decompressed byte counts against ZIP central directory headers during archive inspection, rejecting forged `file_size` headers that could disguise empty binaries and capping `Info.plist`, symlink, and total expanded reads on real decompressed bytes.
+- Preserve actionable Python and timeout diagnostics in `--verify-hosted` instead of masking inspection failures as download errors, accept case-insensitive `Content-Encoding: identity`, and reject malformed `Content-Length` headers before streaming.
+- Fix GitHub manifest source links in Action summaries and the web checker when a ref contains `/` (such as `release/v1`).
+- Fix a static parser edge case when a top-level `let` constant is followed by a bracketed statement on the next line.
+- Accept `https://www.github.com/...` URLs and reordered hash parameters in the web checker, reject empty path segments in refs, and prune stale build assets in `scripts/build-site.mjs`.
+- Add cross-platform macOS and Windows test coverage in CI, pass required Windows environment variables to the Python helper, and add `SECURITY.md`, `CODE_OF_CONDUCT.md`, Dependabot, and PR/issue community templates.
+
 ## [0.5.0](https://github.com/saidi19/swiftguard/releases/tag/v0.5.0) · 2026-12-13
 
 - Opt into a direct public release ZIP check with `--verify-hosted` or `verify_hosted: true`. It uses the exact manifest URL and verifies the downloaded SHA-256 before structural inspection. Default metadata checks and offline ZIP checks remain separate.

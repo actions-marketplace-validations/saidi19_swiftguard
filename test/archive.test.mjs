@@ -174,9 +174,14 @@ test('Action writes offline archive evidence to the step summary and outputs', t
   const { options, dir } = setup(t);
   const output = join(dir, 'out');
   const summary = join(dir, 'summary');
-  const action = spawnSync(process.execPath, ['action.mjs'], { encoding: 'utf8',
-    env: { PATH: process.env.PATH, INPUT_MANIFEST: options.file, INPUT_TARGETS: 'Kit',
-      INPUT_ARCHIVE: options.archive, GITHUB_STEP_SUMMARY: summary, GITHUB_OUTPUT: output } });
+  const actionEnv = { PATH: process.env.PATH, INPUT_MANIFEST: options.file, INPUT_TARGETS: 'Kit',
+    INPUT_ARCHIVE: options.archive, GITHUB_STEP_SUMMARY: summary, GITHUB_OUTPUT: output };
+  if (process.platform === 'win32') {
+    for (const key of ['SystemRoot', 'PATHEXT', 'TEMP', 'TMP']) {
+      if (process.env[key]) actionEnv[key] = process.env[key];
+    }
+  }
+  const action = spawnSync(process.execPath, ['action.mjs'], { encoding: 'utf8', env: actionEnv });
   assert.equal(action.status, 0, action.stderr);
   assert.match(readFileSync(output, 'utf8'), /match=1/);
   assert.match(readFileSync(summary, 'utf8'), /Kit.xcframework.*2 library/);
@@ -192,5 +197,46 @@ test('local ZIP mode rejects remote or ambiguous input and unresolved digests', 
   for (const source of ['', declaration + '\n' + declaration, declaration.replace(sha, 'bad')]) {
     writeFileSync(options.file, source);
     assert.equal((await runCheck(options)).exitCode, 2);
+  }
+});
+
+test('deceptive ZIP header sizes cannot disguise empty binaries or bypass Info.plist limits', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'swiftguard-spoof-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const archive = join(dir, 'spoof.zip');
+  const file = join(dir, 'Package.swift');
+  const spoof = String.raw`
+import sys, struct, plistlib, zipfile
+path, mode = sys.argv[1:]
+with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:
+    if mode == 'plist-large':
+        z.writestr('Kit.xcframework/Info.plist', b'A' * (1024 * 1024 + 64))
+    else:
+        slices = [dict(LibraryIdentifier='ios-arm64', LibraryPath='libKit.a')]
+        z.writestr('Kit.xcframework/Info.plist', plistlib.dumps({'AvailableLibraries': slices}, fmt=plistlib.FMT_BINARY))
+        z.writestr('Kit.xcframework/ios-arm64/libKit.a', b'')
+if mode != 'plist-large':
+    data = bytearray(open(path, 'rb').read())
+    target = b'Kit.xcframework/ios-arm64/libKit.a'
+    cd = data.rfind(b'PK\x01\x02')
+    while cd != -1:
+        name_len = struct.unpack_from('<H', data, cd + 28)[0]
+        if bytes(data[cd + 46:cd + 46 + name_len]) == target:
+            struct.pack_into('<I', data, cd + 24, 100)
+            break
+        cd = data.rfind(b'PK\x01\x02', 0, cd)
+    open(path, 'wb').write(data)
+`;
+  for (const [mode, expectedStructure, expectedCode, reason] of [
+    ['empty-forged', 'INVALID', 3, /size mismatch/],
+    ['plist-large', 'UNSUPPORTED', 2, /1 MiB/],
+  ]) {
+    execFileSync(python, ['-I', '-B', '-c', spoof, archive, mode]);
+    const sha = createHash('sha256').update(readFileSync(archive)).digest('hex');
+    writeFileSync(file, '.binaryTarget(name: "Kit", url: "https://example.org/a.zip", checksum: "' + sha + '")');
+    const report = await runCheck({ archive, file, targets: ['Kit'] });
+    assert.equal(report.exitCode, expectedCode);
+    assert.equal(report.results[0].structure, expectedStructure);
+    assert.match(report.results[0].reason, reason);
   }
 });

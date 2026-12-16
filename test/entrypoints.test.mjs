@@ -7,8 +7,15 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { summary, terminal } from '../src/report.mjs';
 
+const baseEnv = { PATH: process.env.PATH };
+if (process.platform === 'win32') {
+  for (const key of ['SystemRoot', 'PATHEXT', 'TEMP', 'TMP']) {
+    if (process.env[key]) baseEnv[key] = process.env[key];
+  }
+}
+
 function run(args, env = {}) {
-  return spawnSync(process.execPath, args, { encoding: 'utf8', env: { PATH: process.env.PATH, ...env } });
+  return spawnSync(process.execPath, args, { encoding: 'utf8', env: { ...baseEnv, ...env } });
 }
 
 const cli = 'bin/swiftguard.mjs';
@@ -79,6 +86,13 @@ test('runner logs and report tables do not interpret target text as commands or 
   assert.match(md, /a{64}.*b{64}/);
   assert.doesNotMatch(md, /<img>|\|<img/);
   assert.doesNotMatch(terminal(report), /\n::warning|##\[/);
+
+  const slashed = summary({
+    counts: { MATCH: 1, MISMATCH: 0, ERROR: 0, UNKNOWN: 0 },
+    results: [{ target: 'Kit', repo: 'a/b', ref: 'release/v1+2', file: 'SDK/Package.swift',
+      line: 7, expected: 'a'.repeat(64), actual: 'a'.repeat(64), status: 'MATCH' }],
+  });
+  assert.match(slashed, /github\.com\/a\/b\/blob\/release\/v1%2B2\/SDK\/Package\.swift#L7/);
 });
 
 test('CLI and Action reject a missing tag or a misspelled policy instead of ignoring it', () => {
