@@ -1,6 +1,8 @@
 # ![SwiftGuard · SwiftPM binary checksums](https://raw.githubusercontent.com/saidi19/swiftguard/main/docs/swiftguard.svg)
 
-**[Try the LiveKit demo](https://saidi19.github.io/swiftguard/#repo=livekit%2Fclient-sdk-swift-xcframework&ref=2.20.1)** · [Check your package](https://saidi19.github.io/swiftguard/) · [Download the CLI](https://github.com/saidi19/swiftguard/releases/latest) · [CI](https://github.com/saidi19/swiftguard/actions/workflows/ci.yml) · [MIT](LICENSE)
+[![npm](https://img.shields.io/npm/v/@saidi19/swiftguard)](https://www.npmjs.com/package/@saidi19/swiftguard) [![npm downloads](https://img.shields.io/npm/dm/@saidi19/swiftguard)](https://www.npmjs.com/package/@saidi19/swiftguard) [![CI](https://github.com/saidi19/swiftguard/actions/workflows/ci.yml/badge.svg)](https://github.com/saidi19/swiftguard/actions/workflows/ci.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/saidi19/swiftguard/badge)](https://scorecard.dev/viewer/?uri=github.com/saidi19/swiftguard)
+
+**[Try the LiveKit demo](https://saidi19.github.io/swiftguard/#repo=livekit%2Fclient-sdk-swift-xcframework&ref=2.20.1)** · [Check your package](https://saidi19.github.io/swiftguard/) · [Install from npm](https://www.npmjs.com/package/@saidi19/swiftguard) · [Download the CLI](https://github.com/saidi19/swiftguard/releases/latest) · [MIT](LICENSE)
 
 A cached ZIP can hide a broken Swift package until someone tries a clean build. **SwiftGuard** checks the SHA-256 in `Package.swift` against the digest GitHub reports for the exact release file.
 
@@ -88,15 +90,22 @@ Use **Copy summary** for a timestamped result with a link. **Copy check link** a
 
 [![Check SwiftPM checksums](https://saidi19.github.io/swiftguard/check.svg)](https://saidi19.github.io/swiftguard/#repo=airbnb%2Flottie-spm&ref=4.6.1) Try the Lottie example.
 
-**Run one check without a global install.** This command downloads the published CLI into npm's cache and checks a public package.
+**Run one check without a global install.** This command downloads the published CLI from npm into its cache and checks a public package.
 
 ```sh
-npm exec --yes --ignore-scripts --package=https://github.com/saidi19/swiftguard/releases/download/v0.5.1/saidi19-swiftguard-0.5.1.tgz -- swiftguard --repo airbnb/lottie-spm --ref 4.6.1
+npx --yes @saidi19/swiftguard --repo airbnb/lottie-spm --ref 4.6.1
 ```
 
 The CLI runs on Linux, macOS and Windows with Node.js 22 or later. The online check uses only Node.js built-ins. The optional local ZIP check also needs Python 3.9 or newer.
 
 ### Install or build from source
+
+Install from [npm](https://www.npmjs.com/package/@saidi19/swiftguard) on Linux, macOS or Windows.
+
+```sh
+npm install -g @saidi19/swiftguard
+swiftguard --version
+```
 
 Install from the project's own Homebrew tap on macOS.
 
@@ -114,11 +123,15 @@ cd swiftguard
 node bin/swiftguard.mjs --repo airbnb/lottie-spm --ref 4.6.1
 ```
 
-Or install the CLI from the [release archive](https://github.com/saidi19/swiftguard/releases/tag/v0.5.1).
+Or install the same CLI from the [release archive](https://github.com/saidi19/swiftguard/releases/tag/v0.5.1).
 
 ```sh
 npm install -g https://github.com/saidi19/swiftguard/releases/download/v0.5.1/saidi19-swiftguard-0.5.1.tgz
+```
 
+Then run checks.
+
+```sh
 swiftguard ./Package.swift
 swiftguard --repo airbnb/lottie-spm --ref 4.6.1 --json
 swiftguard --repo your-org/your-sdk --ref 1.8.0 --ref 1.9.0 SDK/Package.swift
