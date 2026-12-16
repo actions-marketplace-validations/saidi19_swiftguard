@@ -1,6 +1,6 @@
 # ![SwiftGuard · SwiftPM binary checksums](https://raw.githubusercontent.com/saidi19/swiftguard/main/docs/swiftguard.svg)
 
-[![npm](https://img.shields.io/npm/v/@saidi19/swiftguard)](https://www.npmjs.com/package/@saidi19/swiftguard) [![npm downloads](https://img.shields.io/npm/dm/@saidi19/swiftguard)](https://www.npmjs.com/package/@saidi19/swiftguard) [![CI](https://github.com/saidi19/swiftguard/actions/workflows/ci.yml/badge.svg)](https://github.com/saidi19/swiftguard/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@saidi19/swiftguard)](https://www.npmjs.com/package/@saidi19/swiftguard) [![npm downloads](https://img.shields.io/npm/dm/@saidi19/swiftguard)](https://www.npmjs.com/package/@saidi19/swiftguard) [![CI](https://github.com/saidi19/swiftguard/actions/workflows/ci.yml/badge.svg)](https://github.com/saidi19/swiftguard/actions/workflows/ci.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/saidi19/swiftguard/badge)](https://scorecard.dev/viewer/?uri=github.com/saidi19/swiftguard)
 
 **[Try the LiveKit demo](https://saidi19.github.io/swiftguard/#repo=livekit%2Fclient-sdk-swift-xcframework&ref=2.20.1)** · [Check your package](https://saidi19.github.io/swiftguard/) · [Install from npm](https://www.npmjs.com/package/@saidi19/swiftguard) · [Download the CLI](https://github.com/saidi19/swiftguard/releases/latest) · [MIT](LICENSE)
 
