@@ -48,9 +48,10 @@ test('mismatched bytes never reach the archive parser', async t => {
 
 test('bad pins and unsupported URLs do not cause a download or echo credentials', async t => {
   let calls = 0;
+  const base = 'https://github.com/test/kit/releases/download/';
   for (const bad of ['http://github.com/test/kit/releases/download/v1/Kit.zip',
-    'https://example.org/Kit.zip', url + '?secret=token', url + '.txt', url.replace('Kit.zip', '%2E%2E'),
-    url.replace('github.com', 'user:secret@github.com'), url.replace('v1.0', '..')]) {
+    'https://example.org/Kit.zip', url + '?secret=token', url + '.txt', base + 'v1.0/%2E%2E',
+    'https://user:secret@github.com/test/kit/releases/download/v1.0/Kit.zip', base + '../Kit.zip']) {
     assert.equal(publicZip(bad), false);
     const report = await runCheck(prepare(t, bad), null, async () => calls++);
     assert.equal(report.exitCode, 2);

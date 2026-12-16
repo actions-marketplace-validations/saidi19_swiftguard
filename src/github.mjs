@@ -26,6 +26,14 @@ export function releasePath(url) {
   return releaseInfo(url)?.path ?? null;
 }
 
+// GitHub treats owner and repository names case-insensitively in download URLs.
+// Tags and filenames stay exact.
+export function assetKey(url) {
+  if (typeof url !== 'string') return url;
+  const parts = /^https:\/\/github\.com\/([^/]+\/[^/]+)(\/releases\/download\/.+)$/.exec(url);
+  return parts ? 'https://github.com/' + parts[1].toLowerCase() + parts[2] : url;
+}
+
 export function github({ token, request = fetch, signal } = {}) {
   const cache = new Map();
   async function get(path) {
@@ -78,7 +86,7 @@ export function github({ token, request = fetch, signal } = {}) {
           if (!Array.isArray(data?.assets)) throw new Error('GitHub response has no asset list');
           return {
             publishedAt: data.published_at,
-            assets: new Map(data.assets.map(asset => [asset.browser_download_url, asset])),
+            assets: new Map(data.assets.map(asset => [assetKey(asset.browser_download_url), asset])),
           };
         }));
       }
