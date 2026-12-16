@@ -32,13 +32,15 @@ jobs:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
       - run: node --test
-      - name: Check the installed CLI
+      - name: Check the packed CLI
         if: matrix.os == 'ubuntu-latest'
         run: |
           npm pack --ignore-scripts
-          npm install --offline --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/cli" ./*.tgz
-          "$RUNNER_TEMP/cli/node_modules/.bin/swiftguard" --help
-          test -f "$RUNNER_TEMP/cli/node_modules/@saidi19/swiftguard/src/inspect_archive.py"
+          mkdir "$RUNNER_TEMP/cli"
+          tar -xzf ./*.tgz -C "$RUNNER_TEMP/cli"
+          bin="$(node -p "require('$RUNNER_TEMP/cli/package/package.json').bin.swiftguard")"
+          node "$RUNNER_TEMP/cli/package/$bin" --help
+          test -f "$RUNNER_TEMP/cli/package/src/inspect_archive.py"
   action:
     runs-on: ubuntu-latest
     timeout-minutes: 5

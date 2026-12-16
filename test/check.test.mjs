@@ -132,3 +132,15 @@ test('a helper argument with the same name as a constant never produces an onlin
   assert.equal(report.exitCode, 2);
   assert.equal(report.results[0].status, 'UNKNOWN');
 });
+
+test('owner and repository case differences still match while tags and filenames stay exact', async () => {
+  const manifest = sample.replace('example/kit', 'Example/Kit');
+  const matched = await run(manifest, () => Response.json({ assets: [asset] }));
+  assert.equal(matched.exitCode, 0);
+  assert.equal(matched.results[0].status, 'MATCH');
+  for (const changed of [sample.replace('/v1/', '/V1/'), sample.replace('Foo.zip', 'foo.zip')]) {
+    const report = await run(changed, () => Response.json({ assets: [asset] }));
+    assert.equal(report.exitCode, 2);
+    assert.match(report.results[0].reason, /exact URL/);
+  }
+});

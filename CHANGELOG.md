@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Match release assets when the manifest URL uses different letter case for the GitHub owner or repository name, as GitHub does. Tags and filenames still have to match exactly.
+
 ## [0.5.1](https://github.com/saidi19/swiftguard/releases/tag/v0.5.1) · 2026-12-16
 
 - Verify actual decompressed byte counts against ZIP central directory headers during archive inspection, rejecting forged `file_size` headers that could disguise empty binaries and capping `Info.plist`, symlink, and total expanded reads on real decompressed bytes.

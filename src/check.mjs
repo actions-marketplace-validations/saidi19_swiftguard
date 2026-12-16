@@ -1,4 +1,4 @@
-import { maxManifest, releaseInfo } from './github.mjs';
+import { assetKey, maxManifest, releaseInfo } from './github.mjs';
 import { parseManifest } from './swift.mjs';
 
 const sha256 = /^[a-f0-9]{64}$/i;
@@ -29,7 +29,7 @@ async function checkDigest(target, path, api) {
   if (!path) return { status: 'UNKNOWN', reason: target.url ? 'Unsupported release URL' : 'Cannot resolve target URL' };
   if (!sha256.test(target.expected)) return { status: 'UNKNOWN', reason: 'Cannot resolve a 64-digit SHA-256 checksum' };
   const release = await api.release(path);
-  const asset = release.assets.get(target.url);
+  const asset = release.assets.get(assetKey(target.url));
   if (!asset) return { status: 'UNKNOWN', reason: 'No release asset with this exact URL' };
   if (asset.state !== 'uploaded') return { status: 'UNKNOWN', reason: 'Asset upload is incomplete' };
   const actual = /^sha256:([a-f0-9]{64})$/i.exec(asset.digest)?.[1].toLowerCase();
