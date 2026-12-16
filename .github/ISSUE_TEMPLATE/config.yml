@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/saidi19/swiftguard/security/advisories/new
+    about: Privately report a false match, credential leak, parser bypass, or injection issue.
+  - name: Try the web checker
+    url: https://saidi19.github.io/swiftguard/
+    about: Check a public Swift package directly in your browser.

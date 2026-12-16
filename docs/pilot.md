@@ -19,7 +19,7 @@ See our test runs for [LiveKit](https://github.com/saidi19/swiftguard/actions/ru
 
 ## Check one version
 
-In a repository where you can run Actions, copy [this workflow](../.github/workflows/try-swiftguard.yml) to `.github/workflows/try-swiftguard.yml` on the default branch. It pins the Action to the v0.4.0 implementation and requests only read access to contents. The workflow runs only on manual dispatch.
+In a repository where you can run Actions, copy [this workflow](../.github/workflows/try-swiftguard.yml) to `.github/workflows/try-swiftguard.yml` on the default branch. It pins the Action to the v0.5.1 implementation and requests only read access to contents. The workflow runs only on manual dispatch.
 
 1. Open **Actions → Try SwiftGuard → Run workflow** in your repository. Leave the workflow branch on its default.
 2. Enter the package repository, version and relative path. The example below uses a separate repository for release assets.
@@ -58,7 +58,7 @@ swiftguard --repo YOUR_ORG/YOUR_SWIFT_PACKAGE --ref OLDER_TAG --ref NEWER_TAG
 - **Unknown** — inspect the URL, the digest on GitHub and the declaration in Swift. A source-only package has no remote binary to check.
 - **Error** — verify the tag, path, API access and rate limit. An HTTP error does not establish a checksum difference.
 
-If the results are useful, copy the [scheduled example](../README.md#check-releases-on-github-actions) and list the tags your users still depend on. Keep your existing clean build and SwiftPM checks.
+If the results are useful, copy the [scheduled example](../README.md#schedule-a-weekly-check) and list the tags your users still depend on. Keep your existing clean build and SwiftPM checks.
 
 ## Share a result
 

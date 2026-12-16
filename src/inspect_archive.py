@@ -20,10 +20,21 @@ def kind(entry):
     return stat.S_IFMT(entry.external_attr >> 16) if entry else None
 
 
+def read_limited(z, entry, limit, too_large):
+    with z.open(entry) as stream:
+        data = stream.read(limit + 1)
+    if len(data) > limit:
+        raise too_large
+    return data
+
+
 def link_text(z, entry):
     if kind(entry) != stat.S_IFLNK or not 0 < entry.file_size <= 1024:
         raise ValueError("Missing or invalid framework symlink")
-    return z.read(entry).decode("utf-8")
+    data = read_limited(z, entry, 1024, ValueError("Missing or invalid framework symlink"))
+    if not data:
+        raise ValueError("Missing or invalid framework symlink")
+    return data.decode("utf-8")
 
 
 def framework_binary(z, index, prefix, library, relative):
@@ -85,8 +96,9 @@ def validate(z):
     if info.file_size > MIB:
         raise Unsupported("XCFramework Info.plist exceeds 1 MiB")
     try:
-        plist = plistlib.loads(z.read(info))
-    except (zipfile.BadZipFile, zlib.error):
+        data = read_limited(z, info, MIB, Unsupported("XCFramework Info.plist exceeds 1 MiB"))
+        plist = plistlib.loads(data)
+    except (Unsupported, zipfile.BadZipFile, zlib.error):
         raise
     except Exception as exc:
         raise ValueError("Unreadable XCFramework Info.plist") from exc
@@ -132,8 +144,17 @@ def validate(z):
             raise ValueError("A declared library binary is missing or empty")
         if kind(binary) not in (0, stat.S_IFREG):
             raise Unsupported("A library binary is not a regular file")
-    if z.testzip() is not None:
-        raise ValueError("ZIP integrity check failed")
+    expanded = 0
+    for entry in entries:
+        size = 0
+        with z.open(entry) as stream:
+            while chunk := stream.read(MIB):
+                size += len(chunk)
+                expanded += len(chunk)
+                if expanded > 2048 * MIB:
+                    raise Unsupported("ZIP exceeds 25,000 entries or 2 GiB expanded")
+        if size != entry.file_size:
+            raise ValueError("ZIP entry size mismatch")
     return {"bundle": root, "slices": len(identifiers)}
 
 

@@ -8,7 +8,7 @@ body:
     id: version
     attributes:
       label: SwiftGuard version and platform
-      placeholder: v0.2.0 on GitHub Actions
+      placeholder: v0.5.1 on GitHub Actions
     validations:
       required: true
   - type: textarea

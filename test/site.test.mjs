@@ -69,6 +69,8 @@ test('the built site publishes only the checker and three shared modules', () =>
     assert.deepEqual(readFileSync(build + '/src/' + name), readFileSync('src/' + name));
   }
   assert.match(html, /connect-src https:\/\/api.github.com;/);
+  execFileSync(process.execPath, ['scripts/build-site.mjs', out]);
+  assert.equal(readdirSync(join(out, 'assets')).length, 1);
 });
 
 test('share links carry only inputs and the README badge never promises a passing check', () => {
@@ -86,13 +88,18 @@ test('share links carry only inputs and the README badge never promises a passin
 });
 
 test('the form accepts public GitHub repo links and exact selectors', () => {
-  for (const repository of ['https://github.com/a/b.git', 'github.com/a/b/', 'a/b']) {
+  for (const repository of ['https://github.com/a/b.git', 'https://www.github.com/a/b', 'github.com/a/b/', 'a/b']) {
     assert.deepEqual(packageInput({ repository }), { repo: 'a/b', refs: [], file: 'Package.swift', targets: [] });
   }
   assert.deepEqual(packageInput({ repository: 'a/b', version: 'release/v1', path: 'SDK/Package.swift', target: 'Kit' }),
     { repo: 'a/b', refs: ['release/v1'], file: 'SDK/Package.swift', targets: ['Kit'] });
+  assert.deepEqual(sharedInput('#ref=4.6.1&repo=airbnb%2Flottie-spm'),
+    { repo: 'airbnb/lottie-spm', refs: ['4.6.1'], file: 'Package.swift', targets: [] });
   assert.equal(sourceLink({ repo: 'a/b', ref: 'v1', file: 'SDK/Package.swift', line: 4 }),
     'https://github.com/a/b/blob/v1/SDK/Package.swift#L4');
+  assert.equal(sourceLink({ repo: 'a/b', ref: 'release/v1+2', file: 'SDK/Package.swift', line: 4 }),
+    'https://github.com/a/b/blob/release/v1%2B2/SDK/Package.swift#L4');
+  assert.equal(sourceLink({ repo: 'a/b', ref: 'a/../b', file: 'Package.swift', line: 4 }), null);
 });
 
 test('bad domains, URL credentials and paths cannot become API endpoints', () => {
@@ -100,7 +107,9 @@ test('bad domains, URL credentials and paths cannot become API endpoints', () =>
     assert.throws(() => packageInput({ repository }), /public GitHub/);
   }
   assert.throws(() => packageInput({ repository: 'a/b', path: '../Package.swift' }), /relative/);
-  assert.throws(() => packageInput({ repository: 'a/b', version: 'v1?ref=foo' }), /commit/);
+  for (const version of ['v1?ref=foo', '/v1', 'a//b']) {
+    assert.throws(() => packageInput({ repository: 'a/b', version }), /commit/);
+  }
 });
 
 test('anonymous web check decodes UTF-8 and compares metadata without retrieving archives', async () => {

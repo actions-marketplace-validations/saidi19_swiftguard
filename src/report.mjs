@@ -18,8 +18,10 @@ function location(row) {
 
 function sourceLink(row) {
   const label = code(location(row));
-  if (!row.repo || !validRepo(row.repo) || !row.line) return label;
-  const path = [row.ref || 'HEAD', ...row.file.split('/')].map(part =>
+  if (!row.repo || !validRepo(row.repo) || !row.line || typeof row.file !== 'string') return label;
+  const parts = [...(row.ref || 'HEAD').split('/'), ...row.file.split('/')];
+  if (parts.some(part => !part || part === '.' || part === '..')) return label;
+  const path = parts.map(part =>
     encodeURIComponent(part).replaceAll('(', '%28').replaceAll(')', '%29')).join('/');
   return '[' + label + '](https://github.com/' + row.repo + '/blob/' + path + '#L' + row.line + ')';
 }

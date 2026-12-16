@@ -99,3 +99,12 @@ test('nested literal declarations still resolve and local names do not replace l
   assert.equal(inner.url, 'ab');
   assert.equal(outer.target, 'Outer');
 });
+
+test('a constant followed by a next-line bracketed statement still resolves', () => {
+  const [target] = parseManifest([
+    'let pin = "' + 'a'.repeat(64) + '"',
+    '[1, 2].forEach { _ in }',
+    '.binaryTarget(name: "Kit", url: "https://example.org/Kit.zip", checksum: pin)',
+  ].join('\n'));
+  assert.equal(target.expected, 'a'.repeat(64));
+});

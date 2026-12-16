@@ -15,7 +15,7 @@ A cached ZIP can hide a broken Swift package until someone tries a clean build. 
 Add this step to a job with `contents: read` permission. It checks a public Swift package without a checkout. Replace the repository and tag with your own.
 
 ```yaml
-- uses: saidi19/swiftguard@v0.5.0
+- uses: saidi19/swiftguard@v0.5.1
   with:
     repository: airbnb/lottie-spm
     refs: '4.6.1'
@@ -35,7 +35,7 @@ To try a full workflow, copy the [manual example](.github/workflows/try-swiftgua
 For a package already checked out in your job, use `manifest` to point to the local file.
 
 ```yaml
-- uses: saidi19/swiftguard@v0.5.0
+- uses: saidi19/swiftguard@v0.5.1
   with:
     manifest: ./Package.swift
 ```
@@ -45,7 +45,7 @@ For a package already checked out in your job, use `manifest` to point to the lo
 A new package tag can accidentally point to the previous version’s ZIP **and** its correct checksum. If your release process uses the same tag for the package and its binaries, turn on this extra check.
 
 ```yaml
-- uses: saidi19/swiftguard@v0.5.0
+- uses: saidi19/swiftguard@v0.5.1
   with:
     repository: OneSignal/OneSignal-iOS-SDK
     refs: |
@@ -91,7 +91,7 @@ Use **Copy summary** for a timestamped result with a link. **Copy check link** a
 **Run one check without a global install.** This command downloads the published CLI into npm's cache and checks a public package.
 
 ```sh
-npm exec --yes --ignore-scripts --package=https://github.com/saidi19/swiftguard/releases/download/v0.5.0/saidi19-swiftguard-0.5.0.tgz -- swiftguard --repo airbnb/lottie-spm --ref 4.6.1
+npm exec --yes --ignore-scripts --package=https://github.com/saidi19/swiftguard/releases/download/v0.5.1/saidi19-swiftguard-0.5.1.tgz -- swiftguard --repo airbnb/lottie-spm --ref 4.6.1
 ```
 
 The CLI runs on Linux, macOS and Windows with Node.js 22 or later. The online check uses only Node.js built-ins. The optional local ZIP check also needs Python 3.9 or newer.
@@ -109,15 +109,15 @@ swiftguard --version
 Run a check from a source checkout.
 
 ```sh
-git clone --depth 1 --branch v0.5.0 https://github.com/saidi19/swiftguard.git
+git clone --depth 1 --branch v0.5.1 https://github.com/saidi19/swiftguard.git
 cd swiftguard
 node bin/swiftguard.mjs --repo airbnb/lottie-spm --ref 4.6.1
 ```
 
-Or install the CLI from the [release archive](https://github.com/saidi19/swiftguard/releases/tag/v0.5.0).
+Or install the CLI from the [release archive](https://github.com/saidi19/swiftguard/releases/tag/v0.5.1).
 
 ```sh
-npm install -g https://github.com/saidi19/swiftguard/releases/download/v0.5.0/saidi19-swiftguard-0.5.0.tgz
+npm install -g https://github.com/saidi19/swiftguard/releases/download/v0.5.1/saidi19-swiftguard-0.5.1.tgz
 
 swiftguard ./Package.swift
 swiftguard --repo airbnb/lottie-spm --ref 4.6.1 --json
@@ -148,7 +148,7 @@ swiftguard ./Package.swift --archive dist/Kit.xcframework.zip --target Kit --jso
 After the build and manifest update, use the same check in a workflow where those files already exist. The runner needs Python 3.9+ on PATH.
 
 ```yaml
-- uses: saidi19/swiftguard@v0.5.0
+- uses: saidi19/swiftguard@v0.5.1
   with:
     manifest: Package.swift
     targets: Kit
@@ -170,7 +170,7 @@ swiftguard Package.swift --target Kit --verify-hosted --json
 In an Actions job with the candidate manifest already checked out, use the following step.
 
 ```yaml
-- uses: saidi19/swiftguard@v0.5.0
+- uses: saidi19/swiftguard@v0.5.1
   with:
     manifest: Package.swift
     targets: Kit
@@ -200,7 +200,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: saidi19/swiftguard@v0.5.0
+      - uses: saidi19/swiftguard@v0.5.1
         with:
           repository: airbnb/lottie-spm
           refs: |
@@ -230,4 +230,4 @@ Filtered JSON reports include `selectedTargets`. Mismatch rows include an `other
 - One request per distinct release, plus one per remote manifest. Each run allows 20 refs, 50 distinct release lookups and a 1 MiB manifest. No token is sent to asset URLs.
 - A metadata match means the two metadata values agree. Keep [SwiftPM's own download verification](https://developer.apple.com/documentation/xcode/distributing-binary-frameworks-as-swift-packages) and your normal build tests. Metadata cannot establish provenance, archive contents, platform compatibility or availability of the actual download.
 
-[See the release checks](docs/validation.md) · [Contribute](CONTRIBUTING.md) · [Report a bug](https://github.com/saidi19/swiftguard/issues/new/choose)
+[See the release checks](docs/validation.md) · [Security](SECURITY.md) · [Contribute](CONTRIBUTING.md) · [Report a bug](https://github.com/saidi19/swiftguard/issues/new/choose)
