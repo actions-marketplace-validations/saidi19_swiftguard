@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -134,4 +134,46 @@ test('CLI and Action fail on the wrong tag even when the binary has the pinned d
   assert.equal(action.status, 1);
   assert.match(readFileSync(join(dir, 'summary'), 'utf8'), /Tag mismatch.*SHA-256 matches/);
   assert.match(readFileSync(join(dir, 'outputs'), 'utf8'), /mismatch=1/);
+});
+
+test('signature verification is independent of ZIP and metadata checks', () => {
+  const arg = ['--verify-signature', 'absent.xcframework'];
+  for (const extra of [['--archive', 'kit.zip'], ['--verify-hosted'], ['--repo', 'a/b'],
+    ['--target', 'Kit'], ['--reject-appledouble'], ['Package.swift']]) {
+    assert.equal(run([cli, ...arg, ...extra]).status, 3);
+  }
+  const result = run([cli, ...arg, '--json']);
+  assert.equal(result.status, process.platform === 'darwin' ? 3 : 2);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.results[0].signature, 'NOT_CHECKED');
+  assert.match(summary(report), /Local bundle signature/);
+  assert.match(terminal(report), /Signature NOT_CHECKED/);
+  assert.equal(run(['action.mjs'], { INPUT_VERIFY_SIGNATURE: arg[1] }).status, result.status);
+  assert.equal(run(['action.mjs'], { INPUT_REJECT_APPLEDOUBLE: 'tru' }).status, 3);
+  assert.equal(run([cli, '--reject-appledouble']).status, 3);
+});
+
+test('macOS verifies an ad hoc signature and rejects a changed resource', {
+  skip: process.platform !== 'darwin',
+}, t => {
+  const dir = mkdtempSync(join(tmpdir(), 'swiftguard-signature-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const bundle = join(dir, 'Example Kit.xcframework');
+  mkdirSync(bundle);
+  writeFileSync(join(bundle, 'Info.plist'),
+    '<plist version="1.0"><dict><key>CFBundlePackageType</key><string>XFWK</string></dict></plist>');
+  const resource = join(bundle, 'resource.txt');
+  writeFileSync(resource, 'before');
+  const sign = spawnSync('/usr/bin/codesign', ['--sign', '-', '--identifier', 'dev.swiftguard.test', bundle],
+    { encoding: 'utf8' });
+  assert.equal(sign.status, 0, sign.stderr);
+  const result = run([cli, '--verify-signature', bundle, '--json']);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.results[0].signature, 'VERIFIED');
+  assert.match(summary(report), /codesign passed/);
+  writeFileSync(resource, 'after');
+  const changed = run(['action.mjs'], { INPUT_VERIFY_SIGNATURE: bundle });
+  assert.equal(changed.status, 3);
+  assert.match(changed.stdout, /Signature FAILED/);
 });

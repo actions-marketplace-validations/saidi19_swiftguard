@@ -144,18 +144,25 @@ def validate(z):
             raise ValueError("A declared library binary is missing or empty")
         if kind(binary) not in (0, stat.S_IFREG):
             raise Unsupported("A library binary is not a regular file")
+    apple_double = 0
     expanded = 0
     for entry in entries:
         size = 0
         with z.open(entry) as stream:
+            # Count in-bundle AppleDouble headers only. Ignore sibling __MACOSX trees.
+            candidate = (entry.filename.startswith(root + "/") and
+                         entry.filename.rsplit("/", 1)[-1].startswith("._") and
+                         kind(entry) in (0, stat.S_IFREG) and entry.file_size >= 26)
             while chunk := stream.read(MIB):
+                if candidate and size == 0 and chunk.startswith(bytes.fromhex("00051607")):
+                    apple_double += 1
                 size += len(chunk)
                 expanded += len(chunk)
                 if expanded > 2048 * MIB:
                     raise Unsupported("ZIP exceeds 25,000 entries or 2 GiB expanded")
         if size != entry.file_size:
             raise ValueError("ZIP entry size mismatch")
-    return {"bundle": root, "slices": len(identifiers)}
+    return {"bundle": root, "slices": len(identifiers), "appleDoubleCount": apple_double}
 
 
 def inspect(path):

@@ -107,7 +107,7 @@ export async function check({ repo, refs = [], file = 'Package.swift', targets =
   return report;
 }
 
-export function reportFor(results, selectedTargets) {
+export function reportFor(results, selectedTargets = []) {
   const counts = { MATCH: 0, MISMATCH: 0, UNKNOWN: 0, ERROR: 0 };
   for (const result of results) counts[result.status]++;
   const exitCode = counts.ERROR ? 3 : counts.MISMATCH ? 1 : counts.UNKNOWN ? 2 : 0;

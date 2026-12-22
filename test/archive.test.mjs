@@ -50,6 +50,14 @@ with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:
     z.writestr(root + 'ios-arm64/libKit.a', b'' if mode == 'zero' else b'fixture')
     if mode not in ('missing', 'links-leaf'):
         z.writestr(root + 'macos-arm64/Kit.framework/Versions/A/Kit', b'' if mode == 'links-zero' else b'fixture')
+    if mode in ('appledouble', 'decoys'):
+        header = bytes.fromhex('0005160700020000') + bytes(18)
+        z.writestr('__MACOSX/' + root + '._Kit', header)
+        z.writestr(root + '._notes', b'ordinary text' * 5)
+        z.writestr(root + '._short', header[:4])
+        if mode == 'appledouble':
+            z.writestr(root + '._Info.plist', header)
+            z.writestr(root + 'ios-arm64/._libKit.a', header)
     if mode == 'relative': z.writestr('../another-file', 'test')
 `;
 
@@ -75,7 +83,7 @@ test('valid static + versioned framework slices match the local SHA without any 
   assert.equal(report.results[0].digestMatches, true);
 });
 
-for (const mode of ['ok', 'empty', 'links', 'missing', 'nested']) {
+for (const mode of ['ok', 'empty', 'links', 'missing', 'nested', 'appledouble']) {
   test('hosted ZIP uses the same structural rules and reports the actual bytes · ' + mode, async t => {
     const { options, declaration, sha } = setup(t, mode);
     const url = 'https://github.com/test/SDK/releases/download/v1/Kit.zip';
@@ -89,6 +97,7 @@ for (const mode of ['ok', 'empty', 'links', 'missing', 'nested']) {
     assert.equal(hosted.exitCode, local.exitCode);
     const row = hosted.results[0];
     assert.equal(row.structure, local.results[0].structure);
+    assert.equal(row.appleDoubleCount, local.results[0].appleDoubleCount);
     assert.equal(row.actual, sha);
     assert.equal(row.hosted, true);
     assert.equal(row.downloadedBytes, bytes.length);
@@ -239,4 +248,50 @@ if mode != 'plist-large':
     assert.equal(report.results[0].structure, expectedStructure);
     assert.match(report.results[0].reason, reason);
   }
+});
+
+test('embedded AppleDouble warnings preserve checksum truth and can fail CI', async t => {
+  const { options } = setup(t, 'appledouble');
+  const report = await runCheck(options);
+  assert.equal(report.exitCode, 0);
+  assert.equal(report.results[0].appleDoubleCount, 2);
+  for (const render of [terminal, summary]) assert.match(render(report), /2 AppleDouble/);
+  const strict = await runCheck({ ...options, rejectAppleDouble: true });
+  assert.equal(strict.exitCode, 3);
+  assert.equal(strict.results[0].digestMatches, true);
+  const cli = spawnSync(process.execPath, ['bin/swiftguard.mjs', options.file, '--target', 'Kit',
+    '--archive', options.archive, '--reject-appledouble', '--json'], { encoding: 'utf8' });
+  assert.equal(cli.status, 3);
+  assert.equal(JSON.parse(cli.stdout).results[0].appleDoubleCount, 2);
+  const action = spawnSync(process.execPath, ['action.mjs'], { encoding: 'utf8', env: {
+    ...process.env, GITHUB_OUTPUT: '', GITHUB_STEP_SUMMARY: '', INPUT_MANIFEST: options.file,
+    INPUT_ARCHIVE: options.archive, INPUT_TARGETS: 'Kit', INPUT_REJECT_APPLEDOUBLE: 'true',
+  } });
+  assert.equal(action.status, 3);
+  assert.match(action.stdout, /2 AppleDouble/);
+});
+
+test('ignore sibling metadata, normal dot files and truncated headers', async t => {
+  const { options } = setup(t, 'decoys');
+  const report = await runCheck({ ...options, rejectAppleDouble: true });
+  assert.equal(report.exitCode, 0);
+  assert.equal(report.results[0].appleDoubleCount, 0);
+  assert.doesNotMatch(terminal(report), /Warning/);
+});
+
+test('hosted batch checks explicit targets once without a REST client and retains failures', async t => {
+  const { options, declaration } = setup(t, 'appledouble');
+  const base = 'https://github.com/test/SDK/releases/download/v1/';
+  const first = declaration.replace('https://example.org/a.zip', base + 'Kit.zip');
+  writeFileSync(options.file, first + ',\n' + first.replaceAll('Kit', 'Two'));
+  const calls = [];
+  const report = await runCheck({ file: options.file, targets: ['Kit', 'Two', 'Kit', 'Missing'],
+    verifyHosted: true, rejectAppleDouble: true }, null, async url => {
+    calls.push(url);
+    return new Response(url.endsWith('Kit.zip') ? 'different' : readFileSync(options.archive));
+  });
+  assert.deepEqual(calls, [base + 'Kit.zip', base + 'Two.zip']);
+  assert.deepEqual(report.results.map(r => r.status), ['MISMATCH', 'ERROR', 'UNKNOWN']);
+  assert.equal(report.results[1].appleDoubleCount, 2);
+  assert.equal(report.exitCode, 3);
 });
