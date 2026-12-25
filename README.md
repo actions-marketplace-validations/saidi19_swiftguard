@@ -10,8 +10,6 @@ A cached ZIP can hide a broken Swift package until someone tries a clean build. 
 - **Before publishing**, [inspect a local XCFramework ZIP](#inspect-a-local-xcframework-zip-before-release) for a wrong checksum, missing files or empty binaries.
 - **Before relying on a release**, [verify the hosted ZIP](#verify-the-hosted-zip) and [build a clean consumer](docs/consumer.md). A valid archive can still fail to link.
 
-**Local 0.6.0 preview** · The [new archive and signature checks](#check-appledouble-files-and-signatures) below require this checkout. Run `node bin/swiftguard.mjs` in place of `swiftguard`. The published v0.5.1 examples still use the stable release.
-
 ## Check releases on GitHub Actions
 
 **Generate a workflow for your package.** [Check a public package](https://saidi19.github.io/swiftguard/) and open **Run in GitHub Actions** below the results. Download `swiftguard.yml`, review it and commit it as `.github/workflows/swiftguard.yml`. Start with a manual run or [check each new release](docs/pilot.md#generate-a-workflow-from-a-browser-check).
@@ -19,7 +17,7 @@ A cached ZIP can hide a broken Swift package until someone tries a clean build. 
 Add this step to a job with `contents: read` permission. It checks a public Swift package without a checkout. Replace the repository and tag with your own.
 
 ```yaml
-- uses: saidi19/swiftguard@v0.5.1
+- uses: saidi19/swiftguard@v0.6.0
   with:
     repository: airbnb/lottie-spm
     refs: '4.6.1'
@@ -39,7 +37,7 @@ To try a full workflow, copy the [manual example](.github/workflows/try-swiftgua
 For a package already checked out in your job, use `manifest` to point to the local file.
 
 ```yaml
-- uses: saidi19/swiftguard@v0.5.1
+- uses: saidi19/swiftguard@v0.6.0
   with:
     manifest: ./Package.swift
 ```
@@ -49,7 +47,7 @@ For a package already checked out in your job, use `manifest` to point to the lo
 A new package tag can accidentally point to the previous version’s ZIP **and** its correct checksum. If your release process uses the same tag for the package and its binaries, turn on this extra check.
 
 ```yaml
-- uses: saidi19/swiftguard@v0.5.1
+- uses: saidi19/swiftguard@v0.6.0
   with:
     repository: OneSignal/OneSignal-iOS-SDK
     refs: |
@@ -79,7 +77,7 @@ swiftguard --repo OneSignal/OneSignal-iOS-SDK --ref 5.9.0 --require-same-tag
 | `manifest` | Path to the manifest, relative to the repository root for remote checks. Defaults to `Package.swift`. |
 | `targets` | One exact binary target name per line. Omit to check all remote binary declarations. |
 | `archive` | Local XCFramework ZIP. Use a local manifest and exactly one target, with no `repository` or `refs`. |
-| `verify_hosted` | Download public GitHub release ZIPs with Python 3.9+. Select one target on v0.5.1 or up to 10 on 0.6.0. |
+| `verify_hosted` | Download public GitHub release ZIPs with Python 3.9+. Select one to ten targets. |
 | `reject_appledouble` | 0.6.0 · Fail archive checks when embedded AppleDouble files are found. Defaults to warning only. |
 | `verify_signature` | 0.6.0 · Provide an extracted XCFramework directory on macOS. Use this input alone. |
 | `token` | Defaults to the GitHub token for the job. It needs read access to the repositories you check. |
@@ -122,15 +120,15 @@ swiftguard --version
 Run a check from a source checkout.
 
 ```sh
-git clone --depth 1 --branch v0.5.1 https://github.com/saidi19/swiftguard.git
+git clone --depth 1 --branch v0.6.0 https://github.com/saidi19/swiftguard.git
 cd swiftguard
 node bin/swiftguard.mjs --repo airbnb/lottie-spm --ref 4.6.1
 ```
 
-Or install the same CLI from the [release archive](https://github.com/saidi19/swiftguard/releases/tag/v0.5.1).
+Or install the same CLI from the [release archive](https://github.com/saidi19/swiftguard/releases/tag/v0.6.0).
 
 ```sh
-npm install -g https://github.com/saidi19/swiftguard/releases/download/v0.5.1/saidi19-swiftguard-0.5.1.tgz
+npm install -g https://github.com/saidi19/swiftguard/releases/download/v0.6.0/saidi19-swiftguard-0.6.0.tgz
 ```
 
 Then run checks.
@@ -165,7 +163,7 @@ swiftguard ./Package.swift --archive dist/Kit.xcframework.zip --target Kit --jso
 After the build and manifest update, use the same check in a workflow where those files already exist. The runner needs Python 3.9+ on PATH.
 
 ```yaml
-- uses: saidi19/swiftguard@v0.5.1
+- uses: saidi19/swiftguard@v0.6.0
   with:
     manifest: Package.swift
     targets: Kit
@@ -205,7 +203,7 @@ swiftguard Package.swift --target Kit --verify-hosted --json
 In an Actions job with the candidate manifest already checked out, use the following step.
 
 ```yaml
-- uses: saidi19/swiftguard@v0.5.1
+- uses: saidi19/swiftguard@v0.6.0
   with:
     manifest: Package.swift
     targets: Kit
@@ -241,7 +239,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: saidi19/swiftguard@v0.5.1
+      - uses: saidi19/swiftguard@v0.6.0
         with:
           repository: airbnb/lottie-spm
           refs: |

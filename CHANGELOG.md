@@ -1,11 +1,10 @@
 # Changelog
 
-## 0.6.0 (unreleased)
+## [0.6.0](https://github.com/saidi19/swiftguard/releases/tag/v0.6.0)
 
 - Warn about AppleDouble files embedded in XCFramework ZIPs. Use `--reject-appledouble` to fail CI.
 - Check an extracted XCFramework separately with `--verify-signature` on macOS.
 - Verify up to ten explicitly selected public release ZIPs sequentially without GitHub REST requests.
-
 - Match release assets when the manifest URL uses different letter case for the GitHub owner or repository name, as GitHub does. Tags and filenames still have to match exactly.
 
 ## [0.5.1](https://github.com/saidi19/swiftguard/releases/tag/v0.5.1) · 2026-12-16

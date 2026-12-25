@@ -19,7 +19,7 @@ See our test runs for [LiveKit](https://github.com/saidi19/swiftguard/actions/ru
 
 ## Check one version
 
-In a repository where you can run Actions, copy [this workflow](../.github/workflows/try-swiftguard.yml) to `.github/workflows/try-swiftguard.yml` on the default branch. It pins the Action to the v0.5.1 implementation and requests only read access to contents. The workflow runs only on manual dispatch.
+In a repository where you can run Actions, copy [this workflow](../.github/workflows/try-swiftguard.yml) to `.github/workflows/try-swiftguard.yml` on the default branch. It pins the Action to the v0.6.0 implementation and requests only read access to contents. The workflow runs only on manual dispatch.
 
 1. Open **Actions → Try SwiftGuard → Run workflow** in your repository. Leave the workflow branch on its default.
 2. Enter the package repository, version and relative path. The example below uses a separate repository for release assets.
