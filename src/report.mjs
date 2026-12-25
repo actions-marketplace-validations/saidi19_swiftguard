@@ -40,6 +40,10 @@ function evidence(row, format) {
   } else if (row.tagCheck === 'MATCH') {
     clues.push('Release tag matches ' + format(row.releaseTag));
   }
+  if (row.signature) clues.push('Signature ' + format(row.signature));
+  if (row.appleDoubleCount) {
+    clues.push('Warning: ' + row.appleDoubleCount + ' AppleDouble file(s) inside the bundle may invalidate its signature');
+  }
   if (row.archive || row.hosted) {
     if (row.archive) clues.push('Local ZIP ' + format(row.archive));
     if (row.hosted && row.url) clues.push('Hosted ZIP ' + format(row.url));
@@ -81,14 +85,16 @@ export function summary(report) {
   if (report.selectedTargets) lines.push('Checking only ' + report.selectedTargets.map(code).join(', '), '');
   lines.push('| Result | Target | Manifest | Details |', '| --- | --- | --- | --- |');
   for (const row of report.results.slice(0, 100)) {
-    const detail = row.reason ? code(row.reason) :
+    const detail = row.signature ? code(row.reason || 'codesign passed') : row.reason ? code(row.reason) :
       row.status === 'MATCH' || row.digestMatches ? code(row.actual.slice(0, 12)) :
       'Manifest ' + code(row.expected) + (row.archive || row.hosted ? '<br>ZIP ' : '<br>GitHub ') + code(row.actual);
     const details = [detail, ...evidence(row, code)].join('<br>');
     lines.push('| **' + row.status + '** | ' + code(row.target || '—') + ' | ' + sourceLink(row) + ' | ' + details + ' |');
   }
   if (report.results.length > 100) lines.push('', 'First 100 results shown. See the job log for all checks.');
-  lines.push('', report.results.some(row => row.hosted)
+  lines.push('', report.results.some(row => row.signature)
+    ? 'Local bundle signature check only. ZIP checksums and publisher identity were not checked.'
+    : report.results.some(row => row.hosted)
     ? 'Public hosted ZIP verification. No Swift code or consumer build was run.'
     : report.results.some(row => row.archive)
     ? 'Local XCFramework ZIP check. No network requests or extraction.'

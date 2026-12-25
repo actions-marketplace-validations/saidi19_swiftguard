@@ -6,12 +6,16 @@ branding:
 inputs:
   archive:
     description: Optional local XCFramework ZIP to inspect offline with one target and a local manifest. Requires Python 3.9+.
+  verify_signature:
+    description: Standalone macOS codesign check of an extracted .xcframework directory.
+  reject_appledouble:
+    description: Fail archive checks if embedded AppleDouble files are found.
+    default: 'false'
   verify_hosted:
-    description: Download the public GitHub release ZIP for one target in a local manifest and verify it. Requires Python 3.9+.
+    description: Verify public GitHub release ZIPs for up to 10 selected targets. Requires Python 3.9+.
     default: 'false'
   manifest:
-    description: Local manifest path, or a repository-relative path when repository is set
-    default: Package.swift
+    description: Local manifest path, or a repository-relative path when repository is set. Defaults to Package.swift for package checks.
   repository:
     description: GitHub owner/repo to read instead of the local checkout
   refs:
@@ -20,13 +24,13 @@ inputs:
     description: Treat refs as tags and fail if a release in the same repository uses a different tag.
     default: 'false'
   targets:
-    description: Optional exact binary target names, one per line. Checks all remote targets by default.
+    description: Exact binary target names, one per line. Required for ZIP checks. Metadata checks default to all remote targets.
   token:
     description: GitHub token with contents read access
     default: ${{ github.token }}
 outputs:
   match:
-    description: Count of matching checksums
+    description: Count of successful checks
   mismatch:
     description: Count of different checksums
   unknown:

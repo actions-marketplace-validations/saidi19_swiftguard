@@ -105,9 +105,9 @@ test('inspection errors propagate cleanly without masking Python or timeout diag
   );
 });
 
-test('hosted verification requires exactly one target and an unambiguous source', async t => {
+test('hosted verification requires 1 to 10 explicit targets and an unambiguous source', async t => {
   const input = prepare(t);
-  for (const change of [{ targets: [] }, { targets: ['A', 'B'] }, { repo: 'a/b' }, { refs: ['v1'] },
+  for (const change of [{ targets: [] }, { targets: Array.from({ length: 11 }, (_, i) => String(i)) }, { repo: 'a/b' }, { refs: ['v1'] },
     { archive: 'Kit.zip' }, { requireSameTag: true }]) {
     await assert.rejects(runCheck({ ...input, ...change }), /one --target|either|Same-tag/);
   }

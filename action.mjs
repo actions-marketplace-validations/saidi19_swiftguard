@@ -9,12 +9,16 @@ try {
   if (!['true', 'false'].includes(requireSameTag)) throw new Error('require_same_tag must be true or false');
   const verifyHosted = env.INPUT_VERIFY_HOSTED?.trim().toLowerCase() || 'false';
   if (!['true', 'false'].includes(verifyHosted)) throw new Error('verify_hosted must be true or false');
+  const reject = env.INPUT_REJECT_APPLEDOUBLE?.trim().toLowerCase() || 'false';
+  if (!['true', 'false'].includes(reject)) throw new Error('reject_appledouble must be true or false');
   const report = await runCheck({
+    verifySignature: env.INPUT_VERIFY_SIGNATURE?.trim() || undefined,
+    rejectAppleDouble: reject === 'true',
     verifyHosted: verifyHosted === 'true',
     requireSameTag: requireSameTag === 'true',
     archive: env.INPUT_ARCHIVE?.trim() || undefined,
     repo: env.INPUT_REPOSITORY?.trim(),
-    file: env.INPUT_MANIFEST?.trim() || 'Package.swift',
+    file: env.INPUT_MANIFEST?.trim() || undefined,
     refs: (env.INPUT_REFS || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean),
     targets: (env.INPUT_TARGETS || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean),
   }, github({ token: env.INPUT_TOKEN }));
