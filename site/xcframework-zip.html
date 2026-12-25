@@ -1,0 +1,14 @@
+<main class="wrap guide-page">
+  <a class="help-link" href="./#troubleshooting">← Troubleshooting</a>
+  <h1>Why does an XCFramework ZIP fail after its checksum matches?</h1>
+  <p>A checksum can match an empty archive. Inspect the file list and compare it with the libraries declared in the XCFramework’s <code>Info.plist</code>.</p>
+  <h2>Inspect the archive before upload</h2>
+  <p>From the folder containing the manifest and ZIP, run the following commands with the SwiftGuard CLI installed. Substitute your filename and target name.</p>
+  <pre><code>unzip -Z1 Kit.xcframework.zip
+swiftguard Package.swift --target Kit --archive Kit.xcframework.zip --json</code></pre>
+  <p>Look for <code>Kit.xcframework/Info.plist</code> at the ZIP root. An extra <code>dist/</code> directory above the bundle can break the expected layout. For each declared library, check the identifier directory and the binary at its library path. An empty framework directory cannot supply a binary.</p>
+  <h2>Separate packaging from linking</h2>
+  <p>For a versioned macOS framework, preserve symbolic links to the versioned binary. Rebuild the ZIP from the bundle’s parent directory. Recompute the checksum whenever you change the archive.</p>
+  <p>Inspect <code>structure</code> and <code>digestMatches</code> separately. Then build a clean consumer for the intended platforms using the exact hosted ZIP and manifest. This catches missing architectures and link failures that an archive check can miss.</p>
+  <a class="help-link" href="https://github.com/saidi19/swiftguard/blob/main/docs/consumer.md">Clean consumer build instructions →</a>
+</main>

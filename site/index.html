@@ -3,10 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Check Swift Package Manager binary targets against published GitHub release digests. Free and open source.">
+  <meta name="description" content="@description">
+  <link rel="canonical" href="@url">
+  <link rel="sitemap" type="application/xml" href="sitemap.xml">
+  <meta property="og:title" content="@title">
+  <meta property="og:description" content="@description">
+  <meta property="og:url" content="@url">
+  <meta property="og:type" content="website">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
-  <title>SwiftGuard · SwiftPM Checksum Checker</title>
+  <title>@title</title>
   <link rel="icon" href="./mark.svg">
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.mjs"></script>
@@ -14,7 +20,7 @@
 <body>
   <header><nav class="wrap" aria-label="Main">
     <a class="brand" href="./"><img src="./mark.svg" width="29" height="32" alt="">SwiftGuard</a>
-    <a href="#guide">How it works</a>
+    <a href="./#guide">How it works</a>
     <a class="github" href="https://github.com/saidi19/swiftguard">GitHub <span aria-hidden="true">↗</span></a>
   </nav></header>
   <main class="wrap">
@@ -78,12 +84,29 @@
       <textarea id="copy-fallback" rows="4" aria-label="Text to copy" readonly hidden></textarea>
       <p class="fine">A match confirms that the two digests agree. Keep SwiftPM’s download verification and your normal build tests.</p>
     </section>
+    <details id="local">
+      <summary>Compare a local ZIP <span>No upload</span></summary>
+      <p>Choose a file up to 50 MiB and paste its expected SHA-256 from Package.swift. Only the file bytes are checked. Nothing is sent to GitHub.</p>
+      <label>Archive <input type="file" id="archive" accept=".zip"></label>
+      <label>Expected SHA-256 <input id="expected" type="text" spellcheck="false" autocomplete="off" placeholder="64 hexadecimal characters"></label>
+      <div class="examples">Try a tiny sample <button type="button" id="match">Match</button><button type="button" id="different">Mismatch</button></div>
+      <output id="comparison" aria-live="polite"></output>
+      <a class="help-link" href="checksum-mismatch.html">Understand a mismatch →</a>
+    </details>
     <section id="guide">
       <h2>How it works</h2>
       <div class="steps">
         <article><span>01</span><h3>Read the manifest</h3><p>SwiftGuard looks for remote binary targets without running the Swift code.</p></article>
         <article><span>02</span><h3>Find the exact file</h3><p>Each archive URL is matched to an asset on its GitHub release, even across repositories.</p></article>
         <article><span>03</span><h3>Compare digests</h3><p>Inspect mismatches by target. Missing digests and unsupported hosts appear as unknown.</p></article>
+      </div>
+    </section>
+    <section id="troubleshooting">
+      <h2>Troubleshooting</h2>
+      <div class="guide-links">
+        <a href="checksum-mismatch.html">SwiftPM binary target checksum mismatch</a>
+        <a href="missing-digest.html">Missing GitHub digest or request limit</a>
+        <a href="xcframework-zip.html">XCFramework ZIP fails despite a matching checksum</a>
       </div>
     </section>
   </main>

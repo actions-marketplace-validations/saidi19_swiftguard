@@ -115,3 +115,24 @@ footer span{margin-right:auto}
 }
 @media(max-width:475px){.hero img{width:25%;top:41px;right:-3%}.github span{display:none}.brand{gap:6px}.examples{font-size:12px}.examples button{font-size:11px}form,#results{padding:17px}}
 @media(max-width:398px){.hero img{display:none}nav a:not(.brand):not(.github){display:none}h1{font-size:36px}}
+.guide-links{margin-top:20px;border-top:1px solid var(--line)}
+.guide-links a{display:flex;justify-content:space-between;gap:16px;padding:17px 0;border-bottom:1px solid var(--line);font-size:16px;font-weight:550;line-height:1.45}
+.guide-links a::after{content:"→";color:var(--link,#b4370a)}
+.help-link{display:inline-block;margin:8px 16px 8px 0;color:var(--link,#b4370a);font-weight:550;text-decoration:underline;text-underline-offset:4px}
+#troubleshooting{margin-bottom:55px}
+.guide-page{max-width:710px;padding:44px 0 68px;overflow-wrap:anywhere}
+.guide-page h1{font-size:clamp(34px,5vw,52px);line-height:1.08;text-wrap:balance}
+.guide-page h2{margin:32px 0 12px;border-top:1px solid var(--line);padding-top:24px}
+.guide-page p,#local p{color:var(--mute);font-size:16px;line-height:1.65;margin:14px 0}
+.guide-page p a{color:#ad390d;text-decoration:underline;text-underline-offset:3px}
+.guide-page pre{padding:18px;border-radius:12px;background:#222422;color:white;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.guide-page code{font:14px/1.7 var(--mono)}
+#local{padding:16px 20px;border:1px solid var(--line);border-radius:14px;background:white;margin-top:18px;scroll-margin-top:24px}
+#local summary{font-size:16px;gap:10px;flex-wrap:wrap}
+#local summary span{color:#646962;font-size:13px}
+#local input{display:block;padding:10px;border:1px solid var(--line);border-radius:8px;margin:6px 0 15px;font:14px var(--mono)}
+#local .examples{flex-wrap:wrap}
+#local output{display:block;margin:15px 0 0;white-space:pre-line;font:14px/1.6 var(--mono);overflow-wrap:anywhere}
+#local output[data-state="match"]{color:#11623b}
+#local output[data-state="mismatch"]{color:#ad360c}
+#local summary span{margin-left:auto}

@@ -1,9 +1,11 @@
+import { setupLocal } from './local.mjs';
 import { check } from './src/check.mjs';
 import { github } from './src/github.mjs';
 import { packageInput, sourceLink, sharedInput, shareText } from './input.mjs';
 import { workflowFor } from './workflow.mjs';
 
 const id = name => document.getElementById(name);
+setupLocal(id);
 const examples = {
   Lottie: ['airbnb/lottie-spm', '4.6.1'],
   MapLibre: ['maplibre/maplibre-gl-native-distribution', '7.1.0'],
@@ -47,6 +49,11 @@ function targetDetails(row) {
       row.reason.includes('API 404') ? 'Check the public repository, version, manifest path and release tag. GitHub could not find one of them.' :
       row.reason;
     item.append(element('p', reason));
+  }
+  if (row.status !== 'MATCH') {
+    const link = element('a', row.status === 'MISMATCH' ? 'Check the ZIP and manifest →' : 'Troubleshoot an incomplete check →');
+    link.href = row.status === 'MISMATCH' ? 'checksum-mismatch.html' : 'missing-digest.html';
+    item.append(link);
   }
   if (row.url) item.append(element('code', row.url));
   if (row.expected) item.append(element('code', 'Manifest SHA-256  ' + row.expected));
