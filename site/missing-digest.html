@@ -1,0 +1,14 @@
+<main class="wrap guide-page">
+  <a class="help-link" href="./#troubleshooting">← Troubleshooting</a>
+  <h1>Why is a SwiftPM checksum unknown?</h1>
+  <p>The web checker reads a manifest and GitHub release metadata. An unknown result means the comparison could not be completed. Read the reason under the target name before changing the package.</p>
+  <h2>GitHub has no digest for the asset</h2>
+  <p>Check that the filename and release tag in the target URL match the intended ZIP. If GitHub does not provide a SHA-256 digest, use the installed CLI with a local manifest and an exact target name. This downloads a supported public GitHub release ZIP and checks the bytes.</p>
+  <pre><code>swiftguard Package.swift --target Kit --verify-hosted --json</code></pre>
+  <p>For a different host, obtain the exact archive through your usual trusted download process and <a href="checksum-mismatch.html">compare its checksum locally</a>.</p>
+  <h2>The browser hit a request limit</h2>
+  <p>When the result mentions a rate limit, wait for the limit to reset or use the read-only workflow under <strong>Run in GitHub Actions</strong> in the results. Never paste a token into the repository field. For a local ZIP, <a href="./#local">the browser comparison</a> needs no GitHub requests.</p>
+  <h2>The target was not found</h2>
+  <p>Check the tag, manifest path and target spelling under Options. SwiftGuard reads source without executing Swift. If a URL is calculated at runtime, inspect the resolved URL in your trusted build environment.</p>
+  <a class="help-link" href="./#checker">Review the repository settings →</a>
+</main>

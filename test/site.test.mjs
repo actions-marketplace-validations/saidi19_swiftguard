@@ -61,9 +61,12 @@ test('shared settings cannot insert expressions, hidden lines or invisible direc
 });
 
 test('the built site publishes only the checker and three shared modules', () => {
-  assert.deepEqual(readdirSync(out).sort(), ['assets', 'check.svg', 'index.html', 'mark.svg', 'package.svg']);
+  assert.deepEqual(readdirSync(out).sort(), [
+    'assets', 'check.svg', 'checksum-mismatch.html', 'index.html', 'mark.svg',
+    'missing-digest.html', 'package.svg', 'sitemap.xml', 'xcframework-zip.html',
+  ]);
   assert.ok(html.includes('href="./' + folder + '/styles.css"'));
-  assert.deepEqual(readdirSync(build).sort(), ['app.mjs', 'input.mjs', 'src', 'styles.css', 'workflow.mjs']);
+  assert.deepEqual(readdirSync(build).sort(), ['app.mjs', 'input.mjs', 'local.mjs', 'src', 'styles.css', 'workflow.mjs']);
   assert.deepEqual(readdirSync(build + '/src').sort(), ['check.mjs', 'github.mjs', 'swift.mjs']);
   for (const name of readdirSync(build + '/src')) {
     assert.deepEqual(readFileSync(build + '/src/' + name), readFileSync('src/' + name));
@@ -140,4 +143,37 @@ test('the explicit release tag check survives shared links and reports', () => {
   assert.throws(() => sharedInput('#repo=acme/sdk&sameTag=1'), /tag name/);
   assert.throws(() => sharedInput('#repo=acme/sdk&ref=v1&sameTag=false'), /same-tag/);
   assert.throws(() => sharedInput('#repo=acme/sdk&ref=v1&sameTag=1&sameTag=1'), /same-tag/);
+});
+
+test('local comparisons use the original bytes and reject large files before reading', async () => {
+  const { sha256, compare } = await loadModule('local.mjs');
+  const digest = await sha256(new Blob(['abc']));
+  assert.equal(digest, 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+  assert.equal(compare(digest, ' ' + digest.toUpperCase()), 'Match');
+  assert.equal(compare(digest, '0'.repeat(64)), 'Mismatch');
+  assert.match(compare(digest, 'z'.repeat(64)), /hexadecimal/);
+  assert.match(compare(digest, ''), /Paste/);
+  await assert.rejects(sha256(new Blob()), /nonempty/);
+  await assert.rejects(sha256({ size: 50 * 1024 ** 2 + 1 }), /exceeds/);
+});
+
+test('each guide is discoverable with its own title, description and canonical URL', () => {
+  const read = name => readFileSync(join(out, name), 'utf8');
+  const sitemap = read('sitemap.xml');
+  const titles = new Set(), descriptions = new Set();
+  const pages = ['index', 'checksum-mismatch', 'missing-digest', 'xcframework-zip'];
+  assert.equal(sitemap.match(/<loc>/g).length, pages.length);
+  for (const page of pages) {
+    const body = read(page + '.html');
+    const url = 'https://saidi19.github.io/swiftguard/' + (page === 'index' ? '' : page + '.html');
+    assert.ok(sitemap.includes('<loc>' + url + '</loc>'));
+    assert.ok(body.includes('rel="canonical" href="' + url + '"'));
+    assert.ok(body.includes('property="og:url" content="' + url + '"'));
+    assert.ok(read('index.html').includes('href="' + (page === 'index' ? './' : page + '.html') + '"'));
+    assert.doesNotMatch(body, /@(url|description|title|body)\b/);
+    titles.add(body.match(/<title>([^<]+)</)[1]);
+    descriptions.add(body.match(/name="description" content="([^"]+)"/)[1]);
+  }
+  assert.equal(titles.size, pages.length);
+  assert.equal(descriptions.size, pages.length);
 });

@@ -10,6 +10,8 @@ A cached ZIP can hide a broken Swift package until someone tries a clean build. 
 - **Before publishing**, [inspect a local XCFramework ZIP](#inspect-a-local-xcframework-zip-before-release) for a wrong checksum, missing files or empty binaries.
 - **Before relying on a release**, [verify the hosted ZIP](#verify-the-hosted-zip) and [build a clean consumer](docs/consumer.md). A valid archive can still fail to link.
 
+[Compare a local ZIP in the browser](https://saidi19.github.io/swiftguard/#local) · [Troubleshoot a checksum mismatch](https://saidi19.github.io/swiftguard/checksum-mismatch.html) · [Missing digest](https://saidi19.github.io/swiftguard/missing-digest.html) · [XCFramework ZIP layout](https://saidi19.github.io/swiftguard/xcframework-zip.html)
+
 ## Check releases on GitHub Actions
 
 **Generate a workflow for your package.** [Check a public package](https://saidi19.github.io/swiftguard/) and open **Run in GitHub Actions** below the results. Download `swiftguard.yml`, review it and commit it as `.github/workflows/swiftguard.yml`. Start with a manual run or [check each new release](docs/pilot.md#generate-a-workflow-from-a-browser-check).

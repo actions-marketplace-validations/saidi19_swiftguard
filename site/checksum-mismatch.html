@@ -1,0 +1,16 @@
+<main class="wrap guide-page">
+  <a class="help-link" href="./#troubleshooting">← Troubleshooting</a>
+  <h1>SwiftPM binary target checksum mismatch</h1>
+  <p>SwiftPM reports a mismatch when the downloaded archive differs from the checksum in the manifest. First identify the exact package revision, target name and ZIP URL in <code>Package.swift</code>. A branch may already point to a different release.</p>
+  <h2>Compare the same bytes</h2>
+  <p>Use the original ZIP from the target URL. Extracting and recompressing it can change its SHA-256. With the Swift toolchain installed, replace the filename below with your copy.</p>
+  <pre><code>swift package compute-checksum Kit.xcframework.zip</code></pre>
+  <p>Compare the result with the target’s checksum. For a small file, you can also <a href="./#local">compare the values locally in your browser</a>.</p>
+  <h2>Find which file changed</h2>
+  <p>With the SwiftGuard CLI installed, compare the manifest with the local build and the hosted asset separately. Replace <code>Kit</code> with your target. The second command downloads the public GitHub release ZIP.</p>
+  <pre><code>swiftguard Package.swift --target Kit --archive Kit.xcframework.zip
+swiftguard Package.swift --target Kit --verify-hosted</code></pre>
+  <p>If only the hosted file differs, check for a wrong asset URL, a replaced upload or repacking during release. If both differ, verify the manifest revision and check whether a sibling target’s checksum was copied.</p>
+  <p>As a consumer, stop and confirm the file with the publisher before trusting a new checksum. As a maintainer, generate the checksum from the final trusted archive, upload those exact bytes under a new version and test with a fresh consumer.</p>
+  <a class="help-link" href="xcframework-zip.html">Inspect the XCFramework inside the ZIP →</a>
+</main>
